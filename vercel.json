@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm web:build",
+  "outputDirectory": "apps/desktop/out/web-client",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "framework": null,
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "http://43.156.131.39:3100/api/:path*" },
+    { "source": "/ws", "destination": "http://43.156.131.39:3100/ws" }
+  ]
+}
