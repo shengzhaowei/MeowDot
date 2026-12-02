@@ -1,6 +1,6 @@
 // Pi Bot's own MCP server for external agents, the only way an agent reaches
 // Pi Bot's tools. Each agent session gets a random token in its `pibot` MCP configuration; the
-// relay the agent starts (pibot-mcp-bridge.ts) presents it once per connection. A connection is
+// relay the agent starts (meow-mcp-bridge.ts) presents it once per connection. A connection is
 // accepted only while that session's topic has a turn running, every call is checked against the
 // running turn again, and the token dies with its session. Tokens are never logged or stored.
 import { createHash, randomBytes } from "node:crypto";

@@ -33,7 +33,7 @@ export function desktopMainInputs(root: string, includeLocalGmail = false) {
     "plugin-calendar-server": join(root, "../plugins/calendar/server/index.ts"),
     "plugin-contacts-server": join(root, "../plugins/contacts/server/index.ts"),
     // The relay an external agent starts as its `pibot` MCP server (helper Node, sandboxed).
-    "pibot-mcp-bridge": join(root, "../../packages/external-agents/src/bridge/pibot-mcp-bridge.ts"),
+    "meow-mcp-bridge": join(root, "../../packages/external-agents/src/bridge/meow-mcp-bridge.ts"),
   } as Record<string, string>;
   if (includeLocalGmail)
     inputs["plugin-gmail-server"] = join(root, "../plugins/gmail/server/index.ts");

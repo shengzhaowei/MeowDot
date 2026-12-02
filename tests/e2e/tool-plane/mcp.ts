@@ -33,7 +33,7 @@ const { executeCapabilityConnector } = (await loader.import(
   "../../../packages/brain/src/runtime/tools/connectors/capability-execute.ts",
 )) as { executeCapabilityConnector(...args: unknown[]): Promise<{ text: string }> };
 const { pibotCapabilitiesExtension } = (await loader.import(
-  "../../../packages/agent/src/extensions/pibot-capabilities.ts",
+  "../../../packages/agent/src/extensions/meow-capabilities.ts",
 )) as {
   pibotCapabilitiesExtension(
     ...args: unknown[]

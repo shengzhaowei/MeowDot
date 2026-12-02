@@ -8,7 +8,7 @@ import { runnerInvocation } from "./linux-process.ts";
 import { acquireRunnerLock } from "./state.ts";
 
 const MARKER = "# Managed by Pi Bot runner install-service\n";
-const UNIT = "pibot-runner.service";
+const UNIT = "meow-runner.service";
 
 // systemd expands percent specifiers even in quoted arguments; dollar expansion is disabled by colon.
 function quote(value: string) {

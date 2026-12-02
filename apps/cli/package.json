@@ -7,7 +7,7 @@
     "layer": "L5"
   },
   "bin": {
-    "pibot": "./bin/pibot.mjs"
+    "pibot": "./bin/meow.mjs"
   },
   "exports": {
     "./headless": "./src/headless.ts"

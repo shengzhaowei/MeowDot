@@ -82,7 +82,7 @@ export async function runRunnerTray(options: RunnerTrayOptions): Promise<void> {
     /* UI loss never terminates the runner. */
   });
   // The runner this tray started is restarted after a crash with the rule the owner set for
-  // pibot-start.vbs (2026-11-11): only the fatal-crash exit 70, 5 s doubling to 60 s, and five
+  // meow-start.vbs (2026-11-11): only the fatal-crash exit 70, 5 s doubling to 60 s, and five
   // crashes within ten minutes stop it. Without this a crash left it offline until next sign-in.
   const crashes: number[] = [];
   let restart: ReturnType<typeof setTimeout> | undefined;

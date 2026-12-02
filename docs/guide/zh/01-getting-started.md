@@ -118,7 +118,7 @@ Key 用这台电脑的系统密钥库加密保存，保存后不再显示。如�
 
 ### 5. 认识你的主 Bot
 
-![认识 Pi](../images/zh/welcome-meet-pi.png)
+![认识 Pi](../images/zh/welcome-meet-meow.png)
 
 Pi 是你的主 Bot。点一个建议开始，或点「和 Pi 聊聊」进入主窗口。
 

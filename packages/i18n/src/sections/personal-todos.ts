@@ -56,7 +56,7 @@ export const personalTodosZh = {
   "personalTodos.reopen": "重新打开",
   "personalTodos.done": "已完成",
   "personalTodos.due": "截止 {date}",
-  "personalTodos.note": "Pi Bot 个人待办 · 日期不会自动创建日历提醒",
+  "personalTodos.note": "meowDot 个人待办 · 日期不会自动创建日历提醒",
 } as const;
 export const personalTodosEn: Record<keyof typeof personalTodosZh, string> = {
   "personalTodos.allDay": "All day",
@@ -116,5 +116,5 @@ export const personalTodosEn: Record<keyof typeof personalTodosZh, string> = {
   "personalTodos.reopen": "Reopen",
   "personalTodos.done": "Completed",
   "personalTodos.due": "Due {date}",
-  "personalTodos.note": "Pi Bot personal to-do · Dates do not create calendar notifications",
+  "personalTodos.note": "meowDot personal to-do · Dates do not create calendar notifications",
 };

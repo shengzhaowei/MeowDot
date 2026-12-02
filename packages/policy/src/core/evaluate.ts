@@ -7,7 +7,7 @@ import { finish } from "./finish.ts";
 import { intrinsicDecision } from "./intrinsic-decisions.ts";
 import { effectiveLevel } from "./levels.ts";
 import { memoryWritePolicy } from "./memory-write.ts";
-import { piManagerPolicy } from "./pi-manager.ts";
+import { piManagerPolicy } from "./meow-manager.ts";
 import { preparePolicyFacts } from "./prepare-facts.ts";
 import { parseInput } from "./request-input.ts";
 import type { CommandAnalysis, EvaluationInput, PolicyOptions, PolicyResult } from "./types.ts";

@@ -1,7 +1,7 @@
 // The default Pi's management and dispatch tools: executors, card texts, receipts RPC.
 import type { LocalToolResult } from "@pibot/agent";
 import { type CapabilityContext, mainDirectRun, type RegisterRpc } from "@pibot/brain/kit";
-import { PiDispatchesRepo } from "../../store/pi-dispatches.ts";
+import { PiDispatchesRepo } from "../../store/meow-dispatches.ts";
 import { botCard, groupCard, sendCard } from "./cards.ts";
 import { DispatchFollower, dispatchWork } from "./dispatch.ts";
 import { say } from "./lookup.ts";

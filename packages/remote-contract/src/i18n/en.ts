@@ -76,7 +76,7 @@ export const remoteEn = {
   "remote.runner.newCode": "New code",
   "remote.runner.addTitle": "Add runner",
   "remote.runner.howTo":
-    "Paste this code into the Pi Bot runner on the other computer or server: Pair… in its tray menu, or pibot runner pair <code> on the command line",
+    "Paste this code into the meowDot runner on the other computer or server: Pair… in its tray menu, or pibot runner pair <code> on the command line",
   "remote.runner.generatedNote": "Valid for 10 minutes, single use",
   "remote.runner.viaRelay": " · via self-hosted relay {host}",
   "remote.runner.addedNamed": "✓ Added “{name}”",
@@ -209,7 +209,7 @@ export const remoteEn = {
   "remote.path.directHint": "Sent directly between devices, end-to-end encrypted",
   "remote.path.relayHint": "The relay sees only ciphertext; switches to direct when available",
   "remote.direct.failure.peer_vpn_active":
-    "The phone reports an active VPN. Exclude Pi Bot in the VPN settings. Continuing via relay.",
+    "The phone reports an active VPN. Exclude meowDot in the VPN settings. Continuing via relay.",
   "remote.direct.failure.local_tun_proxy":
     "The computer detected a proxy TUN signature. Check LAN bypass settings. Continuing via relay.",
   "remote.direct.failure.different_subnet":
@@ -250,7 +250,7 @@ export const remoteEn = {
   "remote.revokeConfirm": "This device will no longer be able to connect. Revoke pairing?",
   "remote.confirmRevoke": "Confirm revocation",
   "remote.cancel": "Cancel",
-  "remote.scan": "Scan with Pi Bot on your phone",
+  "remote.scan": "Scan with meowDot on your phone",
   "remote.expires": "Expires in {seconds} seconds",
   "remote.securityCode": "Security code: {code}. Compare it with your phone.",
   "remote.pairEnded": "Pairing ended. Add the phone again.",

@@ -58,7 +58,7 @@ A plan whose steps all passed can be saved with **Save as a reusable plan** on i
 
 While a group is working, a bar above the input shows the running step and who is on it (for example "Plan running · step 2/4 · Kit: …"), with a **Pause** button on the right.
 
-[![Pause and continue a group (click for the video)](../../assets/pibot-group-pause.gif)](../../assets/pibot-group-pause.mp4)
+[![Pause and continue a group (click for the video)](../../assets/meow-group-pause.gif)](../../assets/meow-group-pause.mp4)
 
 - **Pause**: the running steps stop and progress is kept; the bar changes to "Paused · progress kept; step N "…" stopped here". A command running inside a step is stopped; background services (such as a local preview) keep running.
 - **Continue**: the stopped steps pick up where they stopped. The Bot that continues is told which files it had changed and which commands it had run (the one the pause cut off is marked "stopped by the pause"), and which files someone else, such as you, changed during the pause. It reruns the command that was cut off and doesn't redo finished work. The continue message names every step resumed.

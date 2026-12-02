@@ -87,6 +87,7 @@ async function buildServer() {
       if (parts[0] === "gmail") return false;
       if (parts.length === 1) return true;
       return (
+        parts[1] === "meow.json" ||
         parts[1] === "pibot.json" ||
         parts[1] === ".mcp.json" ||
         parts[1] === ".claude-plugin" ||
@@ -140,15 +141,15 @@ async function buildServer() {
 async function main() {
   const serverOnly = process.argv.includes("--server-only");
   if (!serverOnly) {
-    console.log("[PiBot Web] 1/2 正在构建 Web 前端（原版 PiBot Renderer）...");
+    console.log("[meowDot Web] 1/2 正在构建 meowDot Web 前端...");
     await viteBuild({ configFile: join(desktopRoot, "vite.web.config.ts") });
   }
-  console.log("[PiBot Web] 2/2 正在打包纯 Node Web Brain 服务端...");
+  console.log("[meowDot Web] 2/2 正在打包纯 Node Web Brain 服务端...");
   await buildServer();
-  console.log("[PiBot Web] 构建完成！运行 `pnpm web:start` 启动。");
+  console.log("[meowDot Web] 构建完成！运行 `pnpm web:start` 启动。");
 }
 
 main().catch((err) => {
-  console.error("[PiBot Web] 构建失败:", err);
+  console.error("[meowDot Web] 构建失败:", err);
   process.exit(1);
 });

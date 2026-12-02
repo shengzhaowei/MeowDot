@@ -124,8 +124,8 @@ loginctl enable-linger "$USER"     # 可选：退出登录后也保持运行
 
 ```sh
 pnpm install
-node apps/runner/bin/pibot.mjs runner pair --data-dir ./runner-data
-node apps/runner/bin/pibot.mjs runner start --data-dir ./runner-data
+node apps/runner/bin/meow.mjs runner pair --data-dir ./runner-data
+node apps/runner/bin/meow.mjs runner start --data-dir ./runner-data
 pnpm runner:package               # 打出当前平台的执行端安装包
 ```
 

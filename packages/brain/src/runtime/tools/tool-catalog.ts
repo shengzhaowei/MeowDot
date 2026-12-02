@@ -84,7 +84,7 @@ const kernelGroups: Record<KernelGroup, { description: string; tools: readonly s
   },
   browser: {
     description:
-      "浏览器截图、诊断、样式、选择框、下载，以及用用户在 Pi Bot 里保存的账号密码登录网站（browser_login，含两步登录，账号密码由工具自己填，Bot 看不到密码） / Browser screenshots, diagnostics, styles, selects, downloads, and logging in to a website with an account the user saved in Pi Bot (browser_login, two-step logins included; the tool fills the account and password itself and the Bot never sees the password)",
+      "浏览器截图、诊断、样式、选择框、下载，以及用用户在 meowDot 里保存的账号密码登录网站（browser_login，含两步登录，账号密码由工具自己填，Bot 看不到密码） / Browser screenshots, diagnostics, styles, selects, downloads, and logging in to a website with an account the user saved in meowDot (browser_login, two-step logins included; the tool fills the account and password itself and the Bot never sees the password)",
     tools: [
       "browser_screenshot",
       "browser_network",

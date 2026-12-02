@@ -417,7 +417,11 @@ export function GrokSidebar({
                 type="button"
                 className="gb-popover-item"
                 onClick={() => {
-                  window.open(window.location.href, "_blank", "noopener,noreferrer");
+                  const targetPath =
+                    menuState.item.kind === "dm"
+                      ? `/bot/${encodeURIComponent(menuState.item.id)}`
+                      : `/group/${encodeURIComponent(menuState.item.id)}`;
+                  window.open(`${window.location.origin}${targetPath}`, "_blank", "noopener,noreferrer");
                   setMenuState(null);
                 }}
               >

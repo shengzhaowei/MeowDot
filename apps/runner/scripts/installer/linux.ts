@@ -127,9 +127,9 @@ async function stageTree(options: LinuxInstallerBuild, staging: string) {
   await normalizeModes(root);
   const unitDir = join(staging, "usr", "lib", "systemd", "user");
   await mkdir(unitDir, { recursive: true });
-  const unit = join(options.repo, "apps", "runner", "installer", "linux", "pibot-runner.service");
-  await cp(unit, join(unitDir, "pibot-runner.service"));
-  await chmod(join(unitDir, "pibot-runner.service"), 0o644);
+  const unit = join(options.repo, "apps", "runner", "installer", "linux", "meow-runner.service");
+  await cp(unit, join(unitDir, "meow-runner.service"));
+  await chmod(join(unitDir, "meow-runner.service"), 0o644);
   await chmod(unitDir, 0o755);
   // 保留系统入口；单文件主程序从自身所在目录加载 resources。
   const binDir = join(staging, "usr", "bin");

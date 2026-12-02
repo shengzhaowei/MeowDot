@@ -2,7 +2,7 @@
 export const providersZh = {
   "models.magpie.name": "Magpie（本机网关）",
   "models.magpie.discoveryTitle": "检测到 Magpie",
-  "models.magpie.discoveryNote": "本机网关 · {version} · 把它的模型添加到 Pi Bot。",
+  "models.magpie.discoveryNote": "本机网关 · {version} · 把它的模型添加到 meowDot。",
   "models.magpie.addAction": "添加",
   "models.magpie.notNow": "暂不",
   "models.magpie.welcomeTitle": "用 Magpie 的模型",
@@ -69,18 +69,18 @@ export const providersZh = {
   "chatgpt.codex.intro":
     "也是用你的 ChatGPT 计划额度，但以 Codex 命令行工具的身份登录。网页上能用 ChatGPT 的账号都能用。先试上面的「ChatGPT 计划」；用的时候提示账号不符合条件，再用这个。",
   "chatgpt.codex.firstUse":
-    "登录在 OpenAI 的页面上完成，但 Pi Bot 会以 Codex 命令行工具的身份登录，这不是 OpenAI 给第三方应用的方式，OpenAI 以后可能限制。之后选用它的 Bot，对话内容直接发给 OpenAI，计入你的 ChatGPT 计划用量，不经过其他服务器。登录令牌只加密保存在这台电脑上，可以随时断开。",
+    "登录在 OpenAI 的页面上完成，但 meowDot 会以 Codex 命令行工具的身份登录，这不是 OpenAI 给第三方应用的方式，OpenAI 以后可能限制。之后选用它的 Bot，对话内容直接发给 OpenAI，计入你的 ChatGPT 计划用量，不经过其他服务器。登录令牌只加密保存在这台电脑上，可以随时断开。",
   "chatgpt.openSource": "开源版提供",
   "chatgpt.openSourceNote":
-    "这个版本还不能用 ChatGPT 计划登录，Pi Bot 开源版发布后提供。现在可以先用 OpenAI API Key。",
+    "这个版本还不能用 ChatGPT 计划登录，meowDot 开源版发布后提供。现在可以先用 OpenAI API Key。",
   "chatgpt.firstUse.title": "你将使用自己的 ChatGPT 计划",
   "chatgpt.firstUse.body":
-    "登录在 OpenAI 的页面上完成。之后选用这个计划的 Bot，对话内容会直接发给 OpenAI，并计入你的 ChatGPT 计划用量，不经过其他服务器。登录令牌只加密保存在这台电脑上。你可以在 ChatGPT 设置里给 Pi Bot 设用量上限，或随时断开。",
+    "登录在 OpenAI 的页面上完成。之后选用这个计划的 Bot，对话内容会直接发给 OpenAI，并计入你的 ChatGPT 计划用量，不经过其他服务器。登录令牌只加密保存在这台电脑上。你可以在 ChatGPT 设置里给 meowDot 设用量上限，或随时断开。",
   "chatgpt.firstUse.confirm": "继续",
   "chatgpt.browser": "请在浏览器里完成登录。",
-  "chatgpt.manual": "浏览器显示「无法访问此网站」，或没有回到 Pi Bot？",
+  "chatgpt.manual": "浏览器显示「无法访问此网站」，或没有回到 meowDot？",
   "chatgpt.manualHint":
-    "登录完成后浏览器会打开一个以 http://127.0.0.1 开头的地址。如果那一页打不开（例如 Pi Bot 在虚拟机或远程桌面里，链接在另一台电脑的浏览器里打开），把浏览器地址栏里的完整地址复制下来，粘贴到这里。",
+    "登录完成后浏览器会打开一个以 http://127.0.0.1 开头的地址。如果那一页打不开（例如 meowDot 在虚拟机或远程桌面里，链接在另一台电脑的浏览器里打开），把浏览器地址栏里的完整地址复制下来，粘贴到这里。",
   "chatgpt.manualField": "浏览器地址栏里的完整地址",
   "chatgpt.manualSubmit": "完成登录",
   "chatgpt.signedIn": "已登录：{account}",

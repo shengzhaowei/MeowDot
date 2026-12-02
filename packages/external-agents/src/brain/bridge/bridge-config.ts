@@ -7,13 +7,13 @@ import { childNodeRuntime, unpackedPath } from "@pibot/execution";
 import type { BridgeAddress } from "./bridge-server.ts";
 
 /**
- * The relay next to the bundle in the desktop build (electron-vite entry `pibot-mcp-bridge`,
+ * The relay next to the bundle in the desktop build (electron-vite entry `meow-mcp-bridge`,
  * unpacked for the helper Node), or the TypeScript source when the brain runs from the workspace.
  */
 function relayScript() {
-  const bundled = new URL("./pibot-mcp-bridge.js", import.meta.url);
+  const bundled = new URL("./meow-mcp-bridge.js", import.meta.url);
   if (existsSync(bundled)) return unpackedPath(fileURLToPath(bundled));
-  const source = fileURLToPath(new URL("../../bridge/pibot-mcp-bridge.ts", import.meta.url));
+  const source = fileURLToPath(new URL("../../bridge/meow-mcp-bridge.ts", import.meta.url));
   return existsSync(source) ? source : undefined;
 }
 

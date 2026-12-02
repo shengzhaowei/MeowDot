@@ -23,6 +23,7 @@ import {
   startGoogleNotebookOAuth,
   testGoogleNotebookToken,
 } from "./google-notebook.ts";
+import { handleMuseProxyRequest } from "./muse-tool-bridge.ts";
 import { createWebBrainHost } from "./web-host.ts";
 import { decodeWire, encodeWire } from "./wire.ts";
 
@@ -376,7 +377,7 @@ async function main() {
     notify: (params) => mux.broadcastHostCommand({ action: "notify", ...params }),
   });
 
-  console.log("[PiBot Web] 正在初始化 PiBot Brain 内核...");
+  console.log("[meowDot Web] 正在初始化 meowDot Brain 内核...");
   const brain = await startBrain({
     port: mux.port,
     host: webHost,
@@ -390,20 +391,36 @@ async function main() {
     dev: false,
   });
 
-  // Rename default main Bot from "Pi" to "meowDot" automatically
+  // Migrate default main Bot name & legacy "Pi / Pi Bot" systemPrompt to meowDot automatically
   try {
     const bots = (await mux.callInternal("bots.list")) as Array<{
       id: string;
       name: string;
       isMain?: boolean;
+      systemPrompt?: string;
     }>;
     const mainBot = bots?.find((b) => b.isMain);
-    if (mainBot && mainBot.name === "Pi") {
-      await mux.callInternal("bots.update", { botId: mainBot.id, name: "meowDot" });
-      console.log("[meowDot Web] 已将默认主 Bot 名称由 Pi 更新为 meowDot");
+    if (mainBot) {
+      const nextName = mainBot.name === "Pi" || mainBot.name === "Pi Bot" ? "meowDot" : undefined;
+      const oldPrompt = mainBot.systemPrompt || "";
+      const hasLegacyPiPrompt = /你是\s*Pi[，,]|Pi\s*Bot|You are Pi,\s*the main Bot/i.test(oldPrompt);
+      const nextPrompt = hasLegacyPiPrompt
+        ? oldPrompt
+            .replace(/你是\s*Pi[，,]\s*Pi\s*Bot\s*的主\s*Bot/g, "你是 meowDot，用户的专属个人 AI 助手")
+            .replace(/You are Pi,\s*the main Bot of Pi Bot/gi, "You are meowDot, the user's personal AI assistant")
+            .replace(/Pi\s*Bot/gi, "meowDot")
+        : undefined;
+      if (nextName || nextPrompt) {
+        await mux.callInternal("bots.update", {
+          botId: mainBot.id,
+          ...(nextName ? { name: nextName } : {}),
+          ...(nextPrompt ? { systemPrompt: nextPrompt } : {}),
+        });
+        console.log("[meowDot Web] 已将默认主 Bot 品牌与人设更新为 meowDot");
+      }
     }
   } catch (err) {
-    console.warn("[meowDot Web] 自动重命名主 Bot 失败:", err);
+    console.warn("[meowDot Web] 自动迁移主 Bot 品牌失败:", err);
   }
 
   // Skip initial forced onboarding gate by default so users enter meowDot's full UI directly
@@ -456,14 +473,36 @@ async function main() {
     });
 
   const server = createServer((req, res) => {
-    const pathname = (req.url || "/").split("?")[0];
+    const pathname = (req.url || "/").split("?")[0] || "/";
+
+    // Local Muse Spark OpenAI-compatible Tool-Bridge proxy (enables real Feishu MCP tool calls)
+    if (pathname.startsWith("/api/llm-proxy/muse/v1")) {
+      const subpath = pathname.slice("/api/llm-proxy/muse/v1".length) || "/";
+      const chunks: Buffer[] = [];
+      let total = 0;
+      req.on("data", (chunk: Buffer) => {
+        total += chunk.length;
+        if (total > 8 * 1024 * 1024) {
+          res.writeHead(413);
+          res.end("Payload too large");
+          req.destroy();
+          return;
+        }
+        chunks.push(chunk);
+      });
+      req.on("end", () => {
+        void handleMuseProxyRequest(req, res, subpath, Buffer.concat(chunks));
+      });
+      return;
+    }
+
     if (pathname === "/api/health") {
       const mem = process.memoryUsage();
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(
         JSON.stringify({
           ok: true,
-          mode: "pibot-web",
+          mode: "meowdot-web",
           clients: mux.clientCount,
           memoryMb: {
             rss: Math.round(mem.rss / 1024 / 1024),
@@ -838,7 +877,7 @@ async function main() {
   });
 
   const shutdown = async (signal: string) => {
-    console.log(`\n[PiBot Web] 收到 ${signal}，正在关闭...`);
+    console.log(`\n[meowDot Web] 收到 ${signal}，正在关闭...`);
     wss.close();
     server.close();
     await brain.stop();
@@ -850,6 +889,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error("[PiBot Web] 启动失败:", err);
+  console.error("[meowDot Web] 启动失败:", err);
   process.exit(1);
 });

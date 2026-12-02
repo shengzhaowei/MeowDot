@@ -124,8 +124,8 @@ In the open-source repository you can run it without packaging (Node at the vers
 
 ```sh
 pnpm install
-node apps/runner/bin/pibot.mjs runner pair --data-dir ./runner-data
-node apps/runner/bin/pibot.mjs runner start --data-dir ./runner-data
+node apps/runner/bin/meow.mjs runner pair --data-dir ./runner-data
+node apps/runner/bin/meow.mjs runner start --data-dir ./runner-data
 pnpm runner:package               # build the runner package for this platform
 ```
 

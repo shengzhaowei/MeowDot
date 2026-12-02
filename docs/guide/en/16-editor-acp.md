@@ -32,4 +32,4 @@ The lists only contain models of providers you have set up. Group sessions do no
 
 ## Development mode
 
-In the open-source repository, `node apps/cli/bin/pibot.mjs acp` connects to a desktop app built from the same checkout; `acp --data <folder>` uses a private development data folder with credentials stored in plain text, for development and scripted checks only. See `apps/cli/README.md`.
+In the open-source repository, `node apps/cli/bin/meow.mjs acp` connects to a desktop app built from the same checkout; `acp --data <folder>` uses a private development data folder with credentials stored in plain text, for development and scripted checks only. See `apps/cli/README.md`.

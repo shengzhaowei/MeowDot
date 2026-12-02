@@ -1,4 +1,4 @@
-import { activeRun, chatController, GroupConversation, toolSteps } from "@pibot/client-core";
+import { activeRun, chatController, GroupConversation } from "@pibot/client-core";
 import type {
   Approval,
   AttachmentInput,
@@ -171,14 +171,23 @@ function ApprovalInlineCard({
   onResolve(id: string, decision: "allow" | "deny", remember: boolean): Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
+  const [errMsg, setErrMsg] = useState("");
   const zhText = approval.localized?.zh;
-  const title = zhText?.title || approval.title;
-  const facts = zhText?.facts || approval.facts;
+  const title = zhText?.title || approval.title || "操作需要确认";
+  const facts = Array.isArray(zhText?.facts)
+    ? zhText.facts
+    : Array.isArray(approval.facts)
+      ? approval.facts
+      : [];
+  const isDraft = Boolean(approval.draft);
 
   const act = async (decision: "allow" | "deny", remember: boolean) => {
     setBusy(true);
+    setErrMsg("");
     try {
       await onResolve(approval.id, decision, remember);
+    } catch (err) {
+      setErrMsg(err instanceof Error ? err.message : "审批提交失败，请重试");
     } finally {
       setBusy(false);
     }
@@ -190,6 +199,12 @@ function ApprovalInlineCard({
         <ShieldIcon size={16} style={{ color: "var(--gb-amber)" }} />
         <strong style={{ fontSize: 13.5 }}>{title}</strong>
       </div>
+      {approval.draft && (
+        <div style={{ fontSize: 12, color: "var(--gb-text-2)", marginBottom: 8 }}>
+          {approval.draft.connectorName} ·{" "}
+          <code style={{ fontFamily: "ui-monospace, monospace" }}>{approval.draft.tool}</code>
+        </div>
+      )}
       {zhText?.lead && (
         <div style={{ fontSize: 12.5, color: "var(--gb-text-2)", marginBottom: 8 }}>{zhText.lead}</div>
       )}
@@ -214,6 +229,9 @@ function ApprovalInlineCard({
           ))}
         </div>
       )}
+      {errMsg && (
+        <div style={{ fontSize: 12, color: "var(--gb-danger)", marginBottom: 8 }}>{errMsg}</div>
+      )}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
         <button
           type="button"
@@ -221,17 +239,17 @@ function ApprovalInlineCard({
           disabled={busy}
           onClick={() => void act("deny", false)}
         >
-          拒绝
+          {isDraft ? "放弃发送" : "拒绝"}
         </button>
         <button
           type="button"
-          className="gb-pill-btn"
+          className="gb-pill-btn gb-pill-btn-dark"
           disabled={busy}
           onClick={() => void act("allow", false)}
         >
-          允许一次
+          {busy ? "处理中…" : isDraft ? "确认发送" : "允许一次"}
         </button>
-        {approval.canRemember && (
+        {(approval.canRemember || approval.draft?.canRememberTool) && (
           <button
             type="button"
             className="gb-pill-btn gb-pill-btn-dark"
@@ -751,8 +769,10 @@ function GrokChatCanvas({
               const showTime =
                 !prev ||
                 Math.abs(Date.parse(msg.createdAt) - Date.parse(prev.createdAt)) > 10 * 60_000;
-              const steps = msg.tools?.length ? toolSteps(msg.tools) : [];
-              const bubbles = msg.role === "assistant" ? splitGrokBubbles(msg.content) : [];
+              const toolRecords = Array.isArray(msg.tools) ? msg.tools : [];
+              const safeContent = typeof msg.content === "string" ? msg.content : "";
+              const bubbles = msg.role === "assistant" ? splitGrokBubbles(safeContent) : [];
+              const lastToolName = toolRecords[toolRecords.length - 1]?.tool;
 
               return (
                 <div key={msg.id}>
@@ -760,7 +780,7 @@ function GrokChatCanvas({
 
                   {msg.role === "user" ? (
                     <div className="gb-msg-user-wrap">
-                      <div className="gb-msg-user">{msg.content}</div>
+                      <div className="gb-msg-user">{safeContent}</div>
                     </div>
                   ) : msg.role === "error" ? (
                     <div className="gb-msg-bot-wrap">
@@ -768,7 +788,7 @@ function GrokChatCanvas({
                         className="gb-msg-bot"
                         style={{ color: "var(--gb-danger)", border: "1px solid rgba(220,38,38,0.2)" }}
                       >
-                        {msg.content || `出错了：${msg.errorCode || "unknown"}`}
+                        {safeContent || `出错了：${msg.errorCode || "unknown"}`}
                       </div>
                     </div>
                   ) : (
@@ -779,12 +799,14 @@ function GrokChatCanvas({
                         </div>
                       )}
 
-                      {steps.length > 0 && (
+                      {toolRecords.length > 0 && (
                         <div className="gb-tool-pill">
                           <SparkleIcon size={12} />
                           <span>
-                            已执行 {steps.length} 项工具步骤
-                            {steps[steps.length - 1]?.tool ? ` · ${steps[steps.length - 1]?.tool}` : ""}
+                            已执行 {toolRecords.length} 项工具步骤
+                            {typeof lastToolName === "string" && lastToolName
+                              ? ` · ${lastToolName}`
+                              : ""}
                           </span>
                         </div>
                       )}

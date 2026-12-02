@@ -1,20 +1,20 @@
 export const runtimeZh = {
-  "runtime.drainFailedBot": "会话没能停下来，这个 Bot 会一直显示忙。请重启 Pi Bot 后继续。",
-  "runtime.drainFailedGlobal": "有会话没能停下来，Pi Bot 需要重启后才能继续使用。",
+  "runtime.drainFailedBot": "会话没能停下来，这个 Bot 会一直显示忙。请重启 meowDot 后继续。",
+  "runtime.drainFailedGlobal": "有会话没能停下来，meowDot 需要重启后才能继续使用。",
   "runtime.auditDrainFailed": "会话排空失败，需要重启",
   "runtime.forceRelease": "强制释放",
   "runtime.forceReleaseConfirm":
-    "会中止正在运行的会话，没写完的输出可能丢失。会话如果还是停不下来，就不会被释放，只能重启 Pi Bot。",
-  "runtime.forceReleaseFailed": "还是没能确认会话退出，请重启 Pi Bot。",
+    "会中止正在运行的会话，没写完的输出可能丢失。会话如果还是停不下来，就不会被释放，只能重启 meowDot。",
+  "runtime.forceReleaseFailed": "还是没能确认会话退出，请重启 meowDot。",
   "runtime.auditForceRequested": "强制释放：已请求",
   "runtime.auditForceReleased": "强制释放：已释放",
   "runtime.auditForceRefused": "强制释放：未能确认退出",
   "runtime.commandsPausedRetrying":
-    "命令已暂停：Pi Bot 还没能确认上一条命令已经停下，正在自动检查。确认后会自动恢复。",
+    "命令已暂停：meowDot 还没能确认上一条命令已经停下，正在自动检查。确认后会自动恢复。",
   "runtime.commandsPausedStuck":
-    "命令已暂停：Pi Bot 没能确认上一条命令已经停下。可以再检查一次；还是不行，请重启 Pi Bot。",
+    "命令已暂停：meowDot 没能确认上一条命令已经停下。可以再检查一次；还是不行，请重启 meowDot。",
   "runtime.commandsRecheck": "再检查一次",
-  "runtime.commandsStillPaused": "还是没能确认，命令仍然暂停。请重启 Pi Bot。",
+  "runtime.commandsStillPaused": "还是没能确认，命令仍然暂停。请重启 meowDot。",
   "runtime.auditCommandsPaused": "命令已暂停：上一条命令未确认停下",
   "runtime.auditCommandsStuck": "命令仍暂停：自动检查没能确认，需要再检查或重启",
   "runtime.auditCommandsRecovered": "已确认上一条命令停下，命令恢复",
@@ -37,22 +37,22 @@ export const runtimeZh = {
 };
 export const runtimeEn: Record<keyof typeof runtimeZh, string> = {
   "runtime.drainFailedBot":
-    "A session didn't stop, so this Bot will keep showing busy. Restart Pi Bot to continue.",
-  "runtime.drainFailedGlobal": "A session didn't stop. Restart Pi Bot before continuing.",
+    "A session didn't stop, so this Bot will keep showing busy. Restart meowDot to continue.",
+  "runtime.drainFailedGlobal": "A session didn't stop. Restart meowDot before continuing.",
   "runtime.auditDrainFailed": "Session drain failed; restart required",
   "runtime.forceRelease": "Force release",
   "runtime.forceReleaseConfirm":
     "This stops the running session, so unfinished output may be lost. If it still won't stop, nothing is released and only a restart helps.",
-  "runtime.forceReleaseFailed": "The session still didn't stop. Restart Pi Bot.",
+  "runtime.forceReleaseFailed": "The session still didn't stop. Restart meowDot.",
   "runtime.auditForceRequested": "Force release requested",
   "runtime.auditForceReleased": "Force release: released",
   "runtime.auditForceRefused": "Force release refused: still running",
   "runtime.commandsPausedRetrying":
-    "Commands are paused: Pi Bot couldn't confirm the previous command stopped and is checking automatically. They resume once it's confirmed.",
+    "Commands are paused: meowDot couldn't confirm the previous command stopped and is checking automatically. They resume once it's confirmed.",
   "runtime.commandsPausedStuck":
-    "Commands are paused: Pi Bot couldn't confirm the previous command stopped. Check again, or restart Pi Bot if that doesn't help.",
+    "Commands are paused: meowDot couldn't confirm the previous command stopped. Check again, or restart meowDot if that doesn't help.",
   "runtime.commandsRecheck": "Check again",
-  "runtime.commandsStillPaused": "Still not confirmed, so commands stay paused. Restart Pi Bot.",
+  "runtime.commandsStillPaused": "Still not confirmed, so commands stay paused. Restart meowDot.",
   "runtime.auditCommandsPaused": "Commands paused: previous command not confirmed stopped",
   "runtime.auditCommandsStuck":
     "Commands still paused: automatic checks couldn't confirm; check again or restart",

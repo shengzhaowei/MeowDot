@@ -1,5 +1,5 @@
 // Keep the offline starter set identical in desktop builds and content checks.
-import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 // Maintainers 2026-11-20: the spec's seven plus 小媒, 小演 and 小匠, and the research group with its
@@ -44,9 +44,13 @@ export function copyMinimalBuiltin(source: string, destination: string): void {
     ["groups", MINIMAL_BUILTIN_GROUPS],
   ] as const) {
     mkdirSync(join(destination, kind), { recursive: true });
-    for (const id of ids)
-      cpSync(join(source, kind, `${id}.pibot`), join(destination, kind, `${id}.pibot`), {
+    for (const id of ids) {
+      const folderName = existsSync(join(source, kind, `${id}.meow`))
+        ? `${id}.meow`
+        : `${id}.pibot`;
+      cpSync(join(source, kind, folderName), join(destination, kind, folderName), {
         recursive: true,
       });
+    }
   }
 }

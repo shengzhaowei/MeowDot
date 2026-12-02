@@ -146,7 +146,7 @@ if (touches("packages/storage/migrations/"))
 // sync when a tools project is added or removed.
 const toolProjects = [
   { dir: "tools/codex/", config: "tools/codex/tsconfig.json" },
-  { dir: "tools/pibot-dev/", config: "tools/pibot-dev/tsconfig.json" },
+  { dir: "tools/meow-dev/", config: "tools/meow-dev/tsconfig.json" },
   { dir: "tools/eval/", config: "tools/eval/tsconfig.json" },
   { dir: "tools/ui-driver/", config: "tools/ui-driver/release/tsconfig.json" },
   { dir: "tools/fake-llm/", config: "tools/fake-llm/tsconfig.json" },

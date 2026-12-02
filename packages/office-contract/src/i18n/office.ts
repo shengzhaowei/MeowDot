@@ -1,6 +1,6 @@
 export const officeZh = {
   "office.warning.rowHeight":
-    "长文本可能超出电子表格的行高限制，内容已保留，可在编辑栏或 PiBot 预览查看。",
+    "长文本可能超出电子表格的行高限制，内容已保留，可在编辑栏或 meowDot 预览查看。",
   "office.warning.partial": "内容预览不包含文档的全部格式和元素，完整效果请在办公软件中查看。",
   "office.warning.macros": "未运行文档中的宏。",
   "office.warning.externalLinks": "未加载外部链接或远程资源。",
@@ -22,7 +22,7 @@ export const officeZh = {
   "office.render.expired": "本次渲染结果不可用或已过期。",
   "office.render.issuesExpired": "渲染的图片已不可用；下面是当时的自查结果。",
   "office.render.status.partial": "部分页面不可用或超出范围。",
-  "office.render.status.unsupported": "预览需要 Pi Bot 桌面版。下方显示可用的程序自查结果。",
+  "office.render.status.unsupported": "预览需要 meowDot 桌面版。下方显示可用的程序自查结果。",
   "office.render.status.restricted": "文档未通过敏感内容检查，已跳过渲染。",
   "office.render.status.failed": "页面渲染失败或超时。下方显示可用的程序自查结果。",
   "office.render.activeContent": "检测到宏、活动内容或外部链接；不会运行或加载。",
@@ -44,7 +44,7 @@ export const officeZh = {
   "tool.office_capabilities": "查看办公能力",
   "tool.office_convert": "转换办公文档",
   "office.changed": "文件已被修改。请刷新预览以查看新版本。",
-  "office.preview": "PiBot 预览",
+  "office.preview": "meowDot 预览",
   "office.open": "打开",
   "office.systemApp": "系统默认应用",
   "office.openIn": "用 {app} 打开",
@@ -52,7 +52,7 @@ export const officeZh = {
   "office.openWith": "用其他应用打开",
   "office.contentPreview": "内容预览",
   "office.layoutNotice": "这里只显示文档内容；版式、图片、动画和公式重算结果请在办公软件中查看。",
-  "office.editNotice": "外部文档只读；首版仅支持编辑未被外部修改的 PiBot 创建文档。",
+  "office.editNotice": "外部文档只读；首版仅支持编辑未被外部修改的 meowDot 创建文档。",
   "office.noApps": "没有发现支持此文件的办公应用。仍可使用系统默认方式打开。",
   "office.appsFailed": "无法读取办公应用列表，请重试。",
   "office.previewFailed": "无法预览此文件。可以用本机办公软件打开。",
@@ -74,7 +74,7 @@ export const officeZh = {
 } as const;
 export const officeEn: Record<keyof typeof officeZh, string> = {
   "office.warning.rowHeight":
-    "Long text may exceed spreadsheet row-height limits. The content is preserved and can be viewed in the formula bar or PiBot preview.",
+    "Long text may exceed spreadsheet row-height limits. The content is preserved and can be viewed in the formula bar or meowDot preview.",
   "office.warning.partial":
     "Content preview omits some formatting and elements. Use an office app to view the complete document.",
   "office.warning.macros": "Document macros were not executed.",
@@ -99,7 +99,7 @@ export const officeEn: Record<keyof typeof officeZh, string> = {
     "The rendered images are no longer available; the checks from that render are shown below.",
   "office.render.status.partial": "Some pages are unavailable or out of range.",
   "office.render.status.unsupported":
-    "Preview needs Pi Bot desktop. Available programmatic checks are shown below.",
+    "Preview needs meowDot desktop. Available programmatic checks are shown below.",
   "office.render.status.restricted":
     "The document did not pass the sensitive content check. Rendering was skipped.",
   "office.render.status.failed":
@@ -125,7 +125,7 @@ export const officeEn: Record<keyof typeof officeZh, string> = {
   "tool.office_capabilities": "Check office capabilities",
   "tool.office_convert": "Convert office document",
   "office.changed": "The file has changed. Refresh the preview to view its new version.",
-  "office.preview": "PiBot preview",
+  "office.preview": "meowDot preview",
   "office.open": "Open",
   "office.systemApp": "System default app",
   "office.openIn": "Open in {app}",
@@ -135,7 +135,7 @@ export const officeEn: Record<keyof typeof officeZh, string> = {
   "office.layoutNotice":
     "This view shows document content. Use an office app for layout, images, animation and recalculated formulas.",
   "office.editNotice":
-    "External documents are read-only. Editing currently supports PiBot-created documents that have not been modified externally.",
+    "External documents are read-only. Editing currently supports meowDot-created documents that have not been modified externally.",
   "office.noApps":
     "No compatible office app was found. You can still open the file with the system default.",
   "office.appsFailed": "Could not load office apps. Please retry.",

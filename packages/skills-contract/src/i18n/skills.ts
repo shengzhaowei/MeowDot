@@ -45,20 +45,20 @@ export const skillsZh = {
   "skills.compatibility.notice": "提示",
   "skills.compatibility.advisory": "根据技能文字和文件名识别，仅供参考，不影响导入，也不授予权限。",
   "skills.compatibility.standard_field": "识别到标准描述字段 {field}。",
-  "skills.compatibility.ignored_field": "Pi Bot 不应用 {field} 扩展字段；相关行为需要改写。",
+  "skills.compatibility.ignored_field": "meowDot 不应用 {field} 扩展字段；相关行为需要改写。",
   "skills.compatibility.allowed_tools":
-    "allowed-tools 不会授予工具权限；工具仍按 Pi Bot 的权限与审批规则执行。",
+    "allowed-tools 不会授予工具权限；工具仍按 meowDot 的权限与审批规则执行。",
   "skills.compatibility.allowed_tools.values":
-    "allowed-tools 写的是 {tools}；这些名称不会授予工具权限，工具仍按 Pi Bot 的权限与审批规则执行。",
+    "allowed-tools 写的是 {tools}；这些名称不会授予工具权限，工具仍按 meowDot 的权限与审批规则执行。",
   "skills.compatibility.tool_mapping":
-    "{tool} 可对应 Pi Bot 的 {replacement}；参数和行为仍需核对。",
-  "skills.compatibility.cli": "检测到 {tool} 命令行依赖；Pi Bot 不提供该命令，需要改写。",
+    "{tool} 可对应 meowDot 的 {replacement}；参数和行为仍需核对。",
+  "skills.compatibility.cli": "检测到 {tool} 命令行依赖；meowDot 不提供该命令，需要改写。",
   "skills.compatibility.slash_command":
-    "检测到 /slash 命令；Pi Bot 不提供对应的命令机制，需要改写。",
-  "skills.compatibility.subagent": "检测到 Task 或子代理机制；不能直接作为 Pi Bot 的子任务调用。",
-  "skills.compatibility.claude_environment": "检测到 CLAUDE 环境变量依赖；Pi Bot 不提供这些变量。",
+    "检测到 /slash 命令；meowDot 不提供对应的命令机制，需要改写。",
+  "skills.compatibility.subagent": "检测到 Task 或子代理机制；不能直接作为 meowDot 的子任务调用。",
+  "skills.compatibility.claude_environment": "检测到 CLAUDE 环境变量依赖；meowDot 不提供这些变量。",
   "skills.compatibility.claude_path":
-    "检测到 .claude 目录依赖；Pi Bot 不使用该目录作为技能运行目录。",
+    "检测到 .claude 目录依赖；meowDot 不使用该目录作为技能运行目录。",
   "skills.compatibility.interpreter": "脚本文件可能需要 {runtime} 解释器；尚未检查本机是否安装。",
   "skills.compatibility.shell_windows":
     "包含 Shell 脚本但未发现 PowerShell 替代脚本；Windows 可能需要 Bash 或改写。",
@@ -307,7 +307,7 @@ export const skillsZh = {
   "skills.error.skill_update_none": "没有待安装的更新，也没有可以回退的上一版。",
   "skills.error.skill_update_expired": "上一版已超过 7 天保留期，内容已经清理，不能再回退。",
   "skills.error.skill_preview_expired": "预览已过期，请重新导入。",
-  "skills.error.skill_picker_unavailable": "现在打不开选择文件的窗口，请打开 Pi Bot 窗口后再试。",
+  "skills.error.skill_picker_unavailable": "现在打不开选择文件的窗口，请打开 meowDot 窗口后再试。",
   "skills.error.skill_picker_busy": "已经有一个选择窗口开着。",
   "skills.error.skill_proposal_closed": "这张卡片已经处理过了。",
   "skills.error.skill_proposal_unavailable": "这个提议已经不可用。",
@@ -358,7 +358,7 @@ export const skillsZh = {
   "skills.preview.sizeValue": "{size} · {count} 个文件",
   "skills.preview.largest": "最大文件夹",
   "skills.preview.largestValue": "{name} · {size}",
-  "skills.preview.storage": "导入后保存到 Pi Bot 数据目录，只给分配给它的 Bot 用。",
+  "skills.preview.storage": "导入后保存到 meowDot 数据目录，只给分配给它的 Bot 用。",
   "skills.preview.runtime": "运行环境",
   "skills.preview.runtimeValue": "{name} {version}",
   "skills.preview.packages": "依赖：{names}",
@@ -467,23 +467,23 @@ export const skillsEn: { [K in keyof typeof skillsZh]: string } = {
     "Inferred from skill text and filenames for guidance. This does not block import or grant permissions.",
   "skills.compatibility.standard_field": "Recognized standard descriptive field: {field}.",
   "skills.compatibility.ignored_field":
-    "Pi Bot does not apply the {field} extension; related behavior needs adaptation.",
+    "meowDot does not apply the {field} extension; related behavior needs adaptation.",
   "skills.compatibility.allowed_tools":
-    "allowed-tools does not grant access. Pi Bot permissions and approvals still apply.",
+    "allowed-tools does not grant access. meowDot permissions and approvals still apply.",
   "skills.compatibility.allowed_tools.values":
-    "allowed-tools lists {tools}. Those names grant nothing; Pi Bot permissions and approvals still apply.",
+    "allowed-tools lists {tools}. Those names grant nothing; meowDot permissions and approvals still apply.",
   "skills.compatibility.tool_mapping":
-    "{tool} may correspond to Pi Bot's {replacement}; check arguments and behavior.",
+    "{tool} may correspond to meowDot's {replacement}; check arguments and behavior.",
   "skills.compatibility.cli":
-    "Detected a {tool} CLI dependency. Pi Bot does not provide this command; adapt the skill.",
+    "Detected a {tool} CLI dependency. meowDot does not provide this command; adapt the skill.",
   "skills.compatibility.slash_command":
-    "Detected a /slash command. Pi Bot does not provide this command mechanism; adapt the skill.",
+    "Detected a /slash command. meowDot does not provide this command mechanism; adapt the skill.",
   "skills.compatibility.subagent":
-    "Detected Task or subagents; these cannot directly invoke Pi Bot subtasks.",
+    "Detected Task or subagents; these cannot directly invoke meowDot subtasks.",
   "skills.compatibility.claude_environment":
-    "Detected a dependency on CLAUDE environment variables. Pi Bot does not provide these variables.",
+    "Detected a dependency on CLAUDE environment variables. meowDot does not provide these variables.",
   "skills.compatibility.claude_path":
-    "Detected a .claude directory dependency. Pi Bot does not use this as the skill runtime directory.",
+    "Detected a .claude directory dependency. meowDot does not use this as the skill runtime directory.",
   "skills.compatibility.interpreter":
     "Script files may require the {runtime} interpreter. Its availability has not been checked.",
   "skills.compatibility.shell_windows":
@@ -763,7 +763,7 @@ export const skillsEn: { [K in keyof typeof skillsZh]: string } = {
     "The previous version is past its 7-day retention and has been cleaned up, so it cannot be restored.",
   "skills.error.skill_preview_expired": "The preview expired. Import again.",
   "skills.error.skill_picker_unavailable":
-    "The file picker cannot open right now. Open the Pi Bot window and try again.",
+    "The file picker cannot open right now. Open the meowDot window and try again.",
   "skills.error.skill_picker_busy": "A file picker is already open.",
   "skills.error.skill_proposal_closed": "This card was already handled.",
   "skills.error.skill_proposal_unavailable": "This proposal is no longer available.",
@@ -815,7 +815,7 @@ export const skillsEn: { [K in keyof typeof skillsZh]: string } = {
   "skills.preview.largest": "Largest folder",
   "skills.preview.largestValue": "{name} · {size}",
   "skills.preview.storage":
-    "Saved into Pi Bot's data folder and usable only by the Bot it is assigned to.",
+    "Saved into meowDot's data folder and usable only by the Bot it is assigned to.",
   "skills.preview.runtime": "Runtime",
   "skills.preview.runtimeValue": "{name} {version}",
   "skills.preview.packages": "Needs: {names}",

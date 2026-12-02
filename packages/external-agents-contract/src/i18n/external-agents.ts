@@ -5,13 +5,13 @@ export const externalAgentsZh = {
     "发送「关于你」范围的记忆条目，不含 Bot、群或项目的私有记忆。接收方是这个 Agent 程序，它会再把条目发给它的模型服务商。默认关闭。",
   "externalAgents.category": "外部 Agent",
   "externalAgents.categoryHint":
-    "外部 Agent 是你电脑上已经装好的编程助手，在 Pi Bot 里作为 Bot 使用。",
+    "外部 Agent 是你电脑上已经装好的编程助手，在 meowDot 里作为 Bot 使用。",
   "externalAgents.detectAgain": "重新检测",
   "externalAgents.detecting": "正在查看这台电脑上装了哪些……",
   "externalAgents.detectFailed": "没能查看这台电脑上的程序，请稍后重试。",
   "externalAgents.retry": "重试",
   "externalAgents.privacyNote":
-    "Pi Bot 在启动后不久和你打开这一类时查看这些程序装没装（只看程序路径和版本），不读它们的账号和对话。",
+    "meowDot 在启动后不久和你打开这一类时查看这些程序装没装（只看程序路径和版本），不读它们的账号和对话。",
   "externalAgents.installed": "已安装",
   "externalAgents.notInstalled": "未安装",
   "externalAgents.installHelp": "安装说明",
@@ -26,8 +26,8 @@ export const externalAgentsZh = {
   "externalAgents.create.subtitle": "使用你电脑上已安装的 {program}",
   "externalAgents.create.account": "账号与计费",
   "externalAgents.create.accountValue":
-    "用 {name} 自己的登录，由 {vendor} 计费；Pi Bot 不读、不保存它的令牌",
-  "externalAgents.create.accountValueCustom": "用它自己的登录和计费；Pi Bot 不读、不保存它的令牌",
+    "用 {name} 自己的登录，由 {vendor} 计费；meowDot 不读、不保存它的令牌",
+  "externalAgents.create.accountValueCustom": "用它自己的登录和计费；meowDot 不读、不保存它的令牌",
   "externalAgents.create.trustd":
     "系统证书服务（trustd：它在沙箱外按证书里的地址取中间证书，这条外发不受上面的域名限制）",
   "externalAgents.create.write": "能写的地方",
@@ -37,19 +37,19 @@ export const externalAgentsZh = {
   "externalAgents.create.allow": "需要放行",
   "externalAgents.create.allowNone": "不需要",
   "externalAgents.create.run": "运行方式",
-  "externalAgents.create.modeSandbox": "在 Pi Bot 沙箱里",
+  "externalAgents.create.modeSandbox": "在 meowDot 沙箱里",
   "externalAgents.create.modeWindows": "不隔离（Windows）",
   "externalAgents.create.runSandbox":
-    "在 Pi Bot 的沙箱里运行；它要动手前会在 Pi Bot 里弹审批卡；改了什么在「改动」里都能看到。它的钩子、权限规则、插件配置和项目里的 .git 钩子在沙箱里只读",
+    "在 meowDot 的沙箱里运行；它要动手前会在 meowDot 里弹审批卡；改了什么在「改动」里都能看到。它的钩子、权限规则、插件配置和项目里的 .git 钩子在沙箱里只读",
   "externalAgents.create.runWindows":
-    "Windows 上没有命令沙箱：它会直接在这台电脑上运行，只靠它自己的审批；要动手前仍会在 Pi Bot 里弹审批卡",
+    "Windows 上没有命令沙箱：它会直接在这台电脑上运行，只靠它自己的审批；要动手前仍会在 meowDot 里弹审批卡",
   "externalAgents.create.keychain": "钥匙串文件（只读）",
   "externalAgents.create.dnsSocket":
     "系统 DNS 通道（它自己解析域名；沙箱里的代码可借此对外查询域名）",
   "externalAgents.create.localPorts":
     "本机端口（它通过本机端口和自己通信；沙箱里的代码也能连到这台电脑上的其他本机服务）",
   "externalAgents.noPerCommandAsk":
-    "{name} 执行命令前不会逐条询问你：它在 Pi Bot 的沙箱里运行，只能写这个话题的文件夹、只能连放行的网络；选「手动」模式也不能让它逐条询问。",
+    "{name} 执行命令前不会逐条询问你：它在 meowDot 的沙箱里运行，只能写这个话题的文件夹、只能连放行的网络；选「手动」模式也不能让它逐条询问。",
   "externalAgents.create.adapter":
     "第一次使用需要下载 {name} 的 ACP 适配器 {package} {version}（{size}，固定版本，下载后校验）。",
   "externalAgents.create.footnote": "名字和头像之后可以改；头像默认是 {name} 的 logo。",
@@ -77,9 +77,9 @@ export const externalAgentsZh = {
   "externalAgents.custom.invalid": "请检查名字、程序、文件夹和域名的格式。",
   "externalAgents.windows.title": "在 Windows 上不隔离运行 {name}？",
   "externalAgents.windows.body":
-    "Windows 上 Pi Bot 没有命令沙箱。{name} 会以你的身份直接在这台电脑上读写文件、运行命令，只靠它自己的审批来拦。",
+    "Windows 上 meowDot 没有命令沙箱。{name} 会以你的身份直接在这台电脑上读写文件、运行命令，只靠它自己的审批来拦。",
   "externalAgents.windows.advice":
-    "建议只在你信任的项目文件夹里用；它要动手前仍会在 Pi Bot 里弹审批卡。",
+    "建议只在你信任的项目文件夹里用；它要动手前仍会在 meowDot 里弹审批卡。",
   "externalAgents.windows.band":
     "Windows 上没有命令沙箱：外部 Agent 会直接在这台电脑上运行，只靠它自己的审批。每个 agent 第一次使用前要你确认。",
   "externalAgents.settings.added": "已接入",
@@ -100,12 +100,12 @@ export const externalAgentsZh = {
   "externalAgents.settings.adapterMissing": "未下载",
   "externalAgents.settings.download": "下载",
   "externalAgents.settings.remove": "删除",
-  "externalAgents.settings.adapterNote": "适配器按固定版本下载并校验；Pi Bot 升级时随新版本更新。",
+  "externalAgents.settings.adapterNote": "适配器按固定版本下载并校验；meowDot 升级时随新版本更新。",
   "externalAgents.profile.kind": "外部 Agent · {vendor}",
   "externalAgents.profile.program": "程序",
   "externalAgents.profile.account": "账号",
   "externalAgents.profile.accountValue": "用 {name} 自己的登录",
-  "externalAgents.profile.accountNote": "由 {vendor} 计费；Pi Bot 不读它的令牌",
+  "externalAgents.profile.accountNote": "由 {vendor} 计费；meowDot 不读它的令牌",
   "externalAgents.profile.sandbox": "沙箱",
   "externalAgents.profile.canWrite": "能写",
   "externalAgents.profile.canReach": "能连",
@@ -123,7 +123,7 @@ export const externalAgentsZh = {
   "externalAgents.session.topicHint":
     "只改这个话题，也会成为新话题的默认；Agent 正在做事时，下一轮开始生效。",
   "externalAgents.session.botHint": "新话题默认用这些；已经开始的话题保留各自的选择。",
-  "externalAgents.session.none": "{name} 还没告诉 Pi Bot 它有哪些设置，第一次对话后这里会列出来。",
+  "externalAgents.session.none": "{name} 还没告诉 meowDot 它有哪些设置，第一次对话后这里会列出来。",
   "externalAgents.session.failed": "没改成，稍后再试一次。",
   "externalAgents.session.search": "在 {count} 个里搜索",
   "externalAgents.session.customModel": "其他模型 ID",
@@ -159,10 +159,10 @@ export const externalAgentsZh = {
   "externalAgents.unisolated.hint":
     "Windows 上没有命令沙箱：它直接在这台电脑上运行，只靠它自己的审批。",
   "externalAgents.unisolated.note":
-    "直接在这台电脑上运行，不经 Pi Bot 的沙箱；第一次使用前要你确认，它要动手前仍会在 Pi Bot 里弹审批卡。",
+    "直接在这台电脑上运行，不经 meowDot 的沙箱；第一次使用前要你确认，它要动手前仍会在 meowDot 里弹审批卡。",
   "externalAgents.commands.title": "{name} 的命令",
   "externalAgents.commands.noMatch": "{name} 没有匹配「{query}」的命令",
-  "externalAgents.commands.none": "{name} 还没告诉 Pi Bot 它有哪些命令",
+  "externalAgents.commands.none": "{name} 还没告诉 meowDot 它有哪些命令",
   "externalAgents.commands.noneHint": "第一次对话后这里会列出它自己的命令；也可以直接输入后发送。",
   "externalAgents.commands.hint": "接着输入：{hint}",
   "externalAgents.commands.more": "还有 {count} 个，继续输入可以缩小范围",
@@ -223,13 +223,13 @@ export const externalAgentsEn: { [K in keyof typeof externalAgentsZh]: string } 
     "Sends memory notes about you, excluding private Bot, group and project memories, to this agent program and then its model provider. Off by default.",
   "externalAgents.category": "External agents",
   "externalAgents.categoryHint":
-    "External agents are coding assistants already installed on your computer, used as Bots in Pi Bot.",
+    "External agents are coding assistants already installed on your computer, used as Bots in meowDot.",
   "externalAgents.detectAgain": "Detect again",
   "externalAgents.detecting": "Checking what is installed on this computer…",
   "externalAgents.detectFailed": "Could not check the programs on this computer. Try again later.",
   "externalAgents.retry": "Retry",
   "externalAgents.privacyNote":
-    "Pi Bot checks whether these programs are installed (their paths and versions only) shortly after it starts and when you open this category. It never reads their accounts or chats.",
+    "meowDot checks whether these programs are installed (their paths and versions only) shortly after it starts and when you open this category. It never reads their accounts or chats.",
   "externalAgents.installed": "Installed",
   "externalAgents.notInstalled": "Not installed",
   "externalAgents.installHelp": "How to install",
@@ -244,9 +244,9 @@ export const externalAgentsEn: { [K in keyof typeof externalAgentsZh]: string } 
   "externalAgents.create.subtitle": "Uses the {program} installed on your computer",
   "externalAgents.create.account": "Account and billing",
   "externalAgents.create.accountValue":
-    "{name}'s own sign-in, billed by {vendor}; Pi Bot never reads or stores its tokens",
+    "{name}'s own sign-in, billed by {vendor}; meowDot never reads or stores its tokens",
   "externalAgents.create.accountValueCustom":
-    "Its own sign-in and billing; Pi Bot never reads or stores its tokens",
+    "Its own sign-in and billing; meowDot never reads or stores its tokens",
   "externalAgents.create.trustd":
     "system certificate service (trustd: it fetches intermediate certificates outside the sandbox from addresses in the certificate, which the domain list above does not limit)",
   "externalAgents.create.write": "Where it can write",
@@ -256,19 +256,19 @@ export const externalAgentsEn: { [K in keyof typeof externalAgentsZh]: string } 
   "externalAgents.create.allow": "Also allowed",
   "externalAgents.create.allowNone": "Nothing",
   "externalAgents.create.run": "How it runs",
-  "externalAgents.create.modeSandbox": "In Pi Bot’s sandbox",
+  "externalAgents.create.modeSandbox": "In meowDot’s sandbox",
   "externalAgents.create.modeWindows": "Unisolated (Windows)",
   "externalAgents.create.runSandbox":
-    "Inside Pi Bot's sandbox; before it acts it asks in Pi Bot with an approval card; what it changed shows in Changes. Its hooks, permission rules, plugin settings and the project's .git hooks are read-only there",
+    "Inside meowDot's sandbox; before it acts it asks in meowDot with an approval card; what it changed shows in Changes. Its hooks, permission rules, plugin settings and the project's .git hooks are read-only there",
   "externalAgents.create.runWindows":
-    "Windows has no command sandbox: it runs directly on this computer, guarded only by its own approvals; it still asks in Pi Bot before it acts",
+    "Windows has no command sandbox: it runs directly on this computer, guarded only by its own approvals; it still asks in meowDot before it acts",
   "externalAgents.create.keychain": "keychain file (read-only)",
   "externalAgents.create.dnsSocket":
     "system DNS channel (it resolves names itself; code in the sandbox could use it to look names up)",
   "externalAgents.create.localPorts":
     "local ports (it talks to itself over a local port; code in the sandbox can also reach other local services on this computer)",
   "externalAgents.noPerCommandAsk":
-    "{name} runs commands without asking you each time. It runs inside Pi Bot's sandbox, so it writes only the topic's folder and reaches only the allowed network; Manual mode cannot make it ask.",
+    "{name} runs commands without asking you each time. It runs inside meowDot's sandbox, so it writes only the topic's folder and reaches only the allowed network; Manual mode cannot make it ask.",
   "externalAgents.create.adapter":
     "First use downloads {name}'s ACP adapter {package} {version} ({size}, pinned version, checked after download).",
   "externalAgents.create.footnote":
@@ -298,9 +298,9 @@ export const externalAgentsEn: { [K in keyof typeof externalAgentsZh]: string } 
   "externalAgents.custom.invalid": "Check the name, program, folders and domains.",
   "externalAgents.windows.title": "Run {name} without isolation on Windows?",
   "externalAgents.windows.body":
-    "Pi Bot has no command sandbox on Windows. {name} will read and write files and run commands directly on this computer as you, guarded only by its own approvals.",
+    "meowDot has no command sandbox on Windows. {name} will read and write files and run commands directly on this computer as you, guarded only by its own approvals.",
   "externalAgents.windows.advice":
-    "Use it only in project folders you trust; it still asks in Pi Bot before it acts.",
+    "Use it only in project folders you trust; it still asks in meowDot before it acts.",
   "externalAgents.windows.band":
     "Windows has no command sandbox: external agents run directly on this computer, guarded only by their own approvals. Each agent needs your confirmation before its first use.",
   "externalAgents.settings.added": "Added",
@@ -322,12 +322,12 @@ export const externalAgentsEn: { [K in keyof typeof externalAgentsZh]: string } 
   "externalAgents.settings.download": "Download",
   "externalAgents.settings.remove": "Remove",
   "externalAgents.settings.adapterNote":
-    "Adapters are downloaded at a pinned version and checked; a Pi Bot update brings newer ones.",
+    "Adapters are downloaded at a pinned version and checked; a meowDot update brings newer ones.",
   "externalAgents.profile.kind": "External agent · {vendor}",
   "externalAgents.profile.program": "Program",
   "externalAgents.profile.account": "Account",
   "externalAgents.profile.accountValue": "{name}'s own sign-in",
-  "externalAgents.profile.accountNote": "Billed by {vendor}; Pi Bot never reads its tokens",
+  "externalAgents.profile.accountNote": "Billed by {vendor}; meowDot never reads its tokens",
   "externalAgents.profile.sandbox": "Sandbox",
   "externalAgents.profile.canWrite": "Can write",
   "externalAgents.profile.canReach": "Can reach",
@@ -347,7 +347,7 @@ export const externalAgentsEn: { [K in keyof typeof externalAgentsZh]: string } 
   "externalAgents.session.botHint":
     "New topics start with these; topics already started keep their own choices.",
   "externalAgents.session.none":
-    "{name} has not told Pi Bot its settings yet; they appear here after the first turn.",
+    "{name} has not told meowDot its settings yet; they appear here after the first turn.",
   "externalAgents.session.failed": "That did not change. Try again in a moment.",
   "externalAgents.session.search": "Search {count}",
   "externalAgents.session.customModel": "Other model ID",
@@ -386,7 +386,7 @@ export const externalAgentsEn: { [K in keyof typeof externalAgentsZh]: string } 
   "externalAgents.unisolated.hint":
     "Windows has no command sandbox: it runs directly on this computer, guarded only by its own approvals.",
   "externalAgents.unisolated.note":
-    "Runs directly on this computer, outside Pi Bot's sandbox; you confirm it before its first use, and it still asks in Pi Bot before it acts.",
+    "Runs directly on this computer, outside meowDot's sandbox; you confirm it before its first use, and it still asks in meowDot before it acts.",
   "externalAgents.commands.title": "{name} commands",
   "externalAgents.commands.noMatch": "No {name} command matches “{query}”",
   "externalAgents.commands.none": "{name} has not listed its commands yet",

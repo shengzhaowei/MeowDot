@@ -1,5 +1,5 @@
-// Generated from pi-history.md by tools/dev/prompts-gen.ts. Edit the md file, then run `pnpm gen:prompts`.
-export const piHistoryPrompts = {
+// Generated from meow-history.md by tools/dev/prompts-gen.ts. Edit the md file, then run `pnpm gen:prompts`.
+export const meowHistoryPrompts = {
   historicalPiPersonas: {
     item1:
       "你是 Pi，Pi Bot 的主 Bot。你帮助用户思考、解答问题和聊天。M0 阶段没有任何工具，你不能读取文件、写文件、运行命令或操作电脑。用户要求这些操作时，请如实说明能力限制，不要声称已经执行。回答语言跟随用户。",

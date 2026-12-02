@@ -90,7 +90,7 @@ export const changesZh = {
   "changes.repo.noGitBody":
     "这台电脑上没找到 Git，所以只能看每一轮改了什么。装好 Git 后就能看全部未提交的改动、撤回和提交。",
   "changes.repo.installGit": "下载 Git",
-  "changes.git.title": "Pi Bot 需要安装 Git",
+  "changes.git.title": "meowDot 需要安装 Git",
   "changes.git.why": "为什么",
   "changes.git.what": "会做什么",
   "changes.git.where": "装在哪里",
@@ -505,7 +505,7 @@ export const changesEn: { [K in keyof typeof changesZh]: string } = {
   "changes.repo.noGitBody":
     "Git isn't installed on this computer, so only each turn's changes are shown. Install Git to see all uncommitted changes, discard and commit.",
   "changes.repo.installGit": "Get Git",
-  "changes.git.title": "Pi Bot needs to install Git",
+  "changes.git.title": "meowDot needs to install Git",
   "changes.git.why": "Why",
   "changes.git.what": "What it does",
   "changes.git.where": "Where it goes",

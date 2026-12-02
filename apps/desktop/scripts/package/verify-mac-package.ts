@@ -103,7 +103,7 @@ export async function verifyMacPackage(
     "out/main/plugin-calendar-server.js",
     "out/main/plugin-contacts-server.js",
     // The `pibot` MCP relay external agents start.
-    "out/main/pibot-mcp-bridge.js",
+    "out/main/meow-mcp-bridge.js",
     "out/preload/index.cjs",
     "out/renderer/index.html",
   ];

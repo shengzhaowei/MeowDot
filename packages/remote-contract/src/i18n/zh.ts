@@ -72,7 +72,7 @@ export const remoteZh = {
   "remote.runner.newCode": "换一个",
   "remote.runner.addTitle": "添加执行端",
   "remote.runner.howTo":
-    "在另一台电脑或服务器的 Pi Bot 执行端里粘贴这个配对码：托盘菜单「配对…」，或命令行 pibot runner pair <配对码>",
+    "在另一台电脑或服务器的 meowDot 执行端里粘贴这个配对码：托盘菜单「配对…」，或命令行 pibot runner pair <配对码>",
   "remote.runner.generatedNote": "10 分钟内有效，只能用一次",
   "remote.runner.viaRelay": " · 经自建中继 {host}",
   "remote.runner.addedNamed": "✓ 已添加「{name}」",
@@ -198,7 +198,7 @@ export const remoteZh = {
   "remote.path.directHint": "设备间直接传输，端到端加密",
   "remote.path.relayHint": "中继只看到密文；可直连时会自动切换",
   "remote.direct.failure.peer_vpn_active":
-    "手机启用了 VPN，请在 VPN 中让 Pi Bot 绕过；当前继续经中继连接。",
+    "手机启用了 VPN，请在 VPN 中让 meowDot 绕过；当前继续经中继连接。",
   "remote.direct.failure.local_tun_proxy":
     "电脑检测到代理 TUN 特征，请检查代理的局域网绕过设置；当前继续经中继连接。",
   "remote.direct.failure.different_subnet":
@@ -235,7 +235,7 @@ export const remoteZh = {
   "remote.revokeConfirm": "撤销后这台设备将无法连接。确认撤销？",
   "remote.confirmRevoke": "确认撤销",
   "remote.cancel": "取消",
-  "remote.scan": "用手机 Pi Bot 扫描二维码",
+  "remote.scan": "用手机 meowDot 扫描二维码",
   "remote.expires": "剩余 {seconds} 秒",
   "remote.securityCode": "安全码：{code}，请与手机核对。",
   "remote.pairEnded": "配对已结束，请重新添加。",

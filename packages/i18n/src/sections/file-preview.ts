@@ -9,7 +9,7 @@ export const filePreviewZh = {
   "preview.failed": "无法预览此文件。可重试，或用本机应用打开。",
   "preview.changed": "文件已发生变化。刷新后查看新版本。",
   "preview.missing": "文件已被移动或删除。",
-  "preview.limit": "文件过大，无法在 Pi Bot 中预览。请用本机应用打开。",
+  "preview.limit": "文件过大，无法在 meowDot 中预览。请用本机应用打开。",
   "preview.encoding": "文件不是有效的 UTF-8 文本。请用本机应用打开。",
   "preview.unsupported": "此文件格式暂不支持预览。",
   "preview.page": "第 {page} / {total} 页",

@@ -26,7 +26,7 @@ export function verifyChildNode(resources: string, platform: string, arch: Packa
     "violation-log.js",
     "plugin-calendar-server.js",
     "plugin-contacts-server.js",
-    "pibot-mcp-bridge.js",
+    "meow-mcp-bridge.js",
     ...(platform === "linux" ? ["linux-sandbox-check.js"] : []),
   ];
   for (const entry of entries)

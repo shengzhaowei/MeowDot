@@ -1,6 +1,6 @@
 # group-workflow-brief
 
-Prompt text used by `group-workflow-brief.ts` (a plan step's brief). Each `## \`key\`` block is sent to the model exactly as written (blank lines around a block are ignored); `{{name}}` is filled in by the code. After editing, run `pnpm gen:prompts`. Changing a block changes the cached prompt prefix (see docs/prompt-cache.md). These lines are appended at the end of a brief, and only to the rerun of a step the group's pause stopped (`contextFull`: only to the retry of a step whose last run stopped because its context was full), so other briefs keep their text. The `summary.*` blocks head the lists Pi Bot builds from its own records of the stopped run (no model call); each list follows its line as `- item` lines.
+Prompt text used by `group-workflow-brief.ts` (a plan step's brief). Each `## \`key\`` block is sent to the model exactly as written (blank lines around a block are ignored); `{{name}}` is filled in by the code. After editing, run `pnpm gen:prompts`. Changing a block changes the cached prompt prefix (see docs/prompt-cache.md). These lines are appended at the end of a brief, and only to the rerun of a step the group's pause stopped (`contextFull`: only to the retry of a step whose last run stopped because its context was full), so other briefs keep their text. The `summary.*` blocks head the lists meowDot builds from its own records of the stopped run (no model call); each list follows its line as `- item` lines.
 
 ## `resumed`
 
@@ -16,7 +16,7 @@ Prompt text used by `group-workflow-brief.ts` (a plan step's brief). Each `## \`
 
 ## `summary.files`
 
-上次被暂停停下的运行改过这些文件（Pi Bot 的记录，路径相对于你的工作文件夹）： / Files the stopped run changed (Pi Bot's records; paths relative to your working folder):
+上次被暂停停下的运行改过这些文件（meowDot 的记录，路径相对于你的工作文件夹）： / Files the stopped run changed (meowDot's records; paths relative to your working folder):
 
 ## `summary.filesLost`
 

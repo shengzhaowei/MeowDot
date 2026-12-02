@@ -1,7 +1,7 @@
 export const providerImportZh = {
   "providerImport.title": "从 {name} 切换模型？",
   "providerImport.intro":
-    "另一个应用（{name}）打开了一个链接，请 Pi Bot 改用它提供的模型。点「切换」之前不会改任何设置。",
+    "另一个应用（{name}）打开了一个链接，请 meowDot 改用它提供的模型。点「切换」之前不会改任何设置。",
   "providerImport.changes": "会改什么",
   "providerImport.provider": "来源",
   "providerImport.localGateway": "{name}（本机网关）",
@@ -31,7 +31,7 @@ export const providerImportZh = {
 export const providerImportEn: Record<keyof typeof providerImportZh, string> = {
   "providerImport.title": "Switch models from {name}?",
   "providerImport.intro":
-    "Another app ({name}) opened a link asking Pi Bot to use a model it provides. Nothing changes until you choose Switch.",
+    "Another app ({name}) opened a link asking meowDot to use a model it provides. Nothing changes until you choose Switch.",
   "providerImport.changes": "What changes",
   "providerImport.provider": "Source",
   "providerImport.localGateway": "{name} (local gateway)",

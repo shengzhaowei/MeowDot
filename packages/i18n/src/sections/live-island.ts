@@ -1,10 +1,10 @@
 // Live island: the always-on-top pill with the busy Bots, and its Settings › General section.
 export const liveIslandZh = {
   "liveIsland.title": "灵动岛",
-  "liveIsland.windowTitle": "Pi Bot 灵动岛",
+  "liveIsland.windowTitle": "meowDot 灵动岛",
   "liveIsland.show": "显示灵动岛",
   "liveIsland.showNote":
-    "Pi Bot 窗口不在前面时，Bot 干活会在屏幕顶部显示它的头像和正在做的事；几个 Bot 同时干活时可以上下翻，点一下打开那个对话。操作电脑时让位给顶部的操作提示。",
+    "meowDot 窗口不在前面时，Bot 干活会在屏幕顶部显示它的头像和正在做的事；几个 Bot 同时干活时可以上下翻，点一下打开那个对话。操作电脑时让位给顶部的操作提示。",
   "liveIsland.content": "显示内容",
   "liveIsland.contentNote": "只显示头像时更小，鼠标移上去再展开。",
   "liveIsland.content.full": "头像和在做的事",
@@ -34,10 +34,10 @@ export const liveIslandZh = {
 
 export const liveIslandEn = {
   "liveIsland.title": "Live island",
-  "liveIsland.windowTitle": "Pi Bot live island",
+  "liveIsland.windowTitle": "meowDot live island",
   "liveIsland.show": "Show the live island",
   "liveIsland.showNote":
-    "When Pi Bot is not in front, show each busy Bot's avatar and what it is doing at the top of the screen; swipe up or down when several are busy, click to open that chat. It steps aside for the computer-use bar.",
+    "When meowDot is not in front, show each busy Bot's avatar and what it is doing at the top of the screen; swipe up or down when several are busy, click to open that chat. It steps aside for the computer-use bar.",
   "liveIsland.content": "Display",
   "liveIsland.contentNote": "Avatars only is smaller and expands when you point at it.",
   "liveIsland.content.full": "Avatar and task",

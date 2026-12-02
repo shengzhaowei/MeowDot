@@ -32,4 +32,4 @@
 
 ## 开发模式
 
-在开源仓库里可以用 `node apps/cli/bin/pibot.mjs acp` 连接同一 checkout 构建出的桌面应用；`acp --data <目录>` 是独占的开发数据目录，凭据明文保存，只用于开发和脚本检查。详见 `apps/cli/README.md`。
+在开源仓库里可以用 `node apps/cli/bin/meow.mjs acp` 连接同一 checkout 构建出的桌面应用；`acp --data <目录>` 是独占的开发数据目录，凭据明文保存，只用于开发和脚本检查。详见 `apps/cli/README.md`。

@@ -113,7 +113,7 @@ export const activityZh = {
   "audit.toolJournal.replayBlocked": "已拦截重复执行：{operation}",
   "audit.toolJournal.unknown": "执行结果不明：{operation}",
   "audit.toolJournal.recovered": "重启后有 {count} 项执行结果不明",
-  "audit.run.interruptedShutdown": "退出 Pi Bot 时运行被中断（{count} 项结果不明）",
+  "audit.run.interruptedShutdown": "退出 meowDot 时运行被中断（{count} 项结果不明）",
   "audit.run.userStopRequested": "用户请求停止",
   "audit.run.interruptedRestart": "重启后发现运行被中断（{count} 项结果不明）",
   "audit.run.resumed": "继续被中断的运行（{count} 项结果不明）",
@@ -438,7 +438,7 @@ export const activityEn = {
   "audit.toolJournal.replayBlocked": "Prevented duplicate execution: {operation}",
   "audit.toolJournal.unknown": "Execution outcome unknown: {operation}",
   "audit.toolJournal.recovered": "{count} execution outcomes are unknown after restart",
-  "audit.run.interruptedShutdown": "Run interrupted when Pi Bot quit ({count} outcomes unknown)",
+  "audit.run.interruptedShutdown": "Run interrupted when meowDot quit ({count} outcomes unknown)",
   "audit.run.userStopRequested": "User requested stop",
   "audit.run.interruptedRestart":
     "Run found interrupted after a restart ({count} outcomes unknown)",

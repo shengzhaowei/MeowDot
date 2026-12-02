@@ -127,9 +127,9 @@ export const memorySettingsZh = {
   "memorySettings.export": "导出为 Markdown",
   "memorySettings.import": "从 Markdown 导入…",
   "memorySettings.transferNote":
-    "导出当前归属的全部记忆（含归档），最多 2000 条、1 MiB；导入只接受 Pi Bot 导出格式，逐条确认后保存到当前归属，重复项跳过。来源和历史不随文件导入。",
+    "导出当前归属的全部记忆（含归档），最多 2000 条、1 MiB；导入只接受 meowDot 导出格式，逐条确认后保存到当前归属，重复项跳过。来源和历史不随文件导入。",
   "memorySettings.invalidImport":
-    "文件无效或超过限制。请选择 Pi Bot 导出的 Markdown（最多 1 MiB、2000 条）。",
+    "文件无效或超过限制。请选择 meowDot 导出的 Markdown（最多 1 MiB、2000 条）。",
   "memorySettings.importReview": "导入 {current} / {total}：确认保存到当前归属",
   "memorySettings.acceptImport": "确认这一条",
   "memorySettings.skipImport": "跳过这一条",
@@ -285,9 +285,9 @@ export const memorySettingsEn = {
   "memorySettings.export": "Export Markdown",
   "memorySettings.import": "Import Markdown…",
   "memorySettings.transferNote":
-    "Export all memories in the selected scope, including archived (up to 2000 entries / 1 MiB). Import only accepts Pi Bot exports and confirms each entry before saving to this scope; duplicates are skipped. Sources and history are not imported.",
+    "Export all memories in the selected scope, including archived (up to 2000 entries / 1 MiB). Import only accepts meowDot exports and confirms each entry before saving to this scope; duplicates are skipped. Sources and history are not imported.",
   "memorySettings.invalidImport":
-    "Invalid file or size limit exceeded. Choose a Pi Bot Markdown export (up to 1 MiB / 2000 entries).",
+    "Invalid file or size limit exceeded. Choose a meowDot Markdown export (up to 1 MiB / 2000 entries).",
   "memorySettings.importReview": "Import {current} / {total}: confirm saving to this scope",
   "memorySettings.acceptImport": "Confirm this entry",
   "memorySettings.skipImport": "Skip this entry",

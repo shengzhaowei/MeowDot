@@ -4,4 +4,4 @@ export * from "./api/role-catalog.ts";
 export * from "./api/teams.ts";
 export * from "./roles/verdict-roles.ts";
 export * from "./roles/verification.ts";
-export * from "./tools/pi-manager.ts";
+export * from "./tools/meow-manager.ts";

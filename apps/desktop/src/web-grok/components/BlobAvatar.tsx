@@ -226,7 +226,7 @@ export const GROK_BLOB_PRESETS: BlobStyleSpec[] = [
   },
 ];
 
-/* Backend PiBot avatarShapes + direct mascot names mapped to our 8 3D holo mascot shapes */
+/* Backend avatarShapes + direct mascot names mapped to our 8 3D holo mascot shapes */
 const SHAPE_ALIAS: Record<string, MascotShape> = {
   sparkle: "sparkle",
   tri: "sparkle",

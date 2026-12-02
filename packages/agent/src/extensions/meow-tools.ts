@@ -3,7 +3,7 @@ import { normalizeComputerInput, normalizeTodoPauseInput } from "@pibot/protocol
 import { Type } from "typebox";
 import { PARALLEL_READS } from "../core/tool-effects.ts";
 import type { LocalToolDefinition, LocalToolPorts } from "../core/types.ts";
-import { isConnectorTool } from "./pibot-apps.ts";
+import { isConnectorTool } from "./meow-apps.ts";
 import { redactedToolText } from "./redacted-tool-text.ts";
 import type { ToolLoadout } from "./tool-loadout.ts";
 import { toolResultImages } from "./tool-result-images.ts";

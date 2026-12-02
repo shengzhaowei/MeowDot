@@ -145,7 +145,7 @@ async function runTask(
   const file = join(outDir, `${group}-${order}-${task.id}.jsonl`);
   // Repeat the whole suite in order on one conversation, including the stateful tasks.
   const args = [
-    "apps/cli/bin/pibot.mjs",
+    "apps/cli/bin/meow.mjs",
     "run",
     "--data",
     dataDir,

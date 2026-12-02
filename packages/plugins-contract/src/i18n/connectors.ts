@@ -150,7 +150,7 @@ export const connectorsZh = {
   "connectors.reauthorize": "重新授权",
 
   "connectors.title": "连接",
-  "connectors.subtitle": "授权在这台电脑上完成；令牌加密保存在 Pi Bot 的数据库中。",
+  "connectors.subtitle": "授权在这台电脑上完成；令牌加密保存在 meowDot 的数据库中。",
   "connectors.apps": "连接",
   "connectors.connected": "已连接",
   "connectors.disabled": "未启用",
@@ -218,9 +218,9 @@ export const connectorsZh = {
   "connectors.previewComponents": "插件组件 · {count} 项（{skills} 个技能/命令）",
   "connectors.componentImport": "将导入",
   "connectors.componentUnsupported": "不支持",
-  "connectors.generatedSecret": "安装时保存到 Pi Bot 加密密钥库，不会回显。",
-  "connectors.generatedSetting": "安装时保存为 Pi Bot 普通设置。",
-  "connectors.unsupported.policy-bypass": "会绕过 Pi Bot 的策略与审批闸门",
+  "connectors.generatedSecret": "安装时保存到 meowDot 加密密钥库，不会回显。",
+  "connectors.generatedSetting": "安装时保存为 meowDot 普通设置。",
+  "connectors.unsupported.policy-bypass": "会绕过 meowDot 的策略与审批闸门",
   "connectors.unsupported.executable": "不会导入可直接执行的程序入口",
   "connectors.unsupported.not-supported": "本期暂不支持",
   "connectors.unsupported.secret": "内容像凭据，已跳过这个技能（其余照常导入）",
@@ -228,7 +228,7 @@ export const connectorsZh = {
   "connectors.transport.stdio": "本机命令",
   "connectors.transport.builtin": "内置驱动",
   "connectors.network": "允许联网的网站",
-  "connectors.bundledNode": "用 Pi Bot 自带的 Node 运行",
+  "connectors.bundledNode": "用 meowDot 自带的 Node 运行",
   "connectors.noNetwork": "未声明联网域名",
   "connectors.remove": "删除",
   "connectors.removeNetworkDomain": "删除联网域名 {domain}",
@@ -264,7 +264,7 @@ export const connectorsZh = {
   "connectors.disconnectConfirm": "断开将删除此连接的凭据与已记住的授权；保留扩展安装。确认断开？",
   "connectors.uninstall": "移除",
   "connectors.uninstallConfirm":
-    "移除 {name}？它的连接会断开，Pi Bot 为它存的令牌和授权一起删掉；历史和记录会保留。",
+    "移除 {name}？它的连接会断开，meowDot 为它存的令牌和授权一起删掉；历史和记录会保留。",
   "connectors.uninstallConnections": "会一起移除的连接：",
   "connectors.uninstallSkillsKept": "已复制给 Bot / 群的技能会保留，移除后仍可在各自的技能里管理。",
   "connectors.removing": "正在移除，等待连接真实排空…",
@@ -300,7 +300,7 @@ export const connectorsZh = {
   "connectors.toolMode.confirmWrite": "写操作 · 需要确认",
   "connectors.toolMode.disabled": "停用",
   "connectors.toolMode.readOnlyLocked":
-    "Pi Bot 已知此工具可能写入数据，不能标为只读；可选择需要确认或停用。",
+    "meowDot 已知此工具可能写入数据，不能标为只读；可选择需要确认或停用。",
   "connectors.suggested": "服务器标注为只读",
   "connectors.toolsNote":
     "在这里选择这个连接能做哪些事。停用的工具不会使用；只读工具用于查看信息，写操作会按你选择的确认方式处理。",
@@ -544,7 +544,7 @@ export const connectorsEn: Record<keyof typeof connectorsZh, string> = {
 
   "connectors.title": "Connections",
   "connectors.subtitle":
-    "Authorization happens on this computer; tokens are encrypted in Pi Bot’s database.",
+    "Authorization happens on this computer; tokens are encrypted in meowDot’s database.",
   "connectors.apps": "Connections",
   "connectors.connected": "Connected",
   "connectors.disabled": "Disabled",
@@ -616,9 +616,9 @@ export const connectorsEn: Record<keyof typeof connectorsZh, string> = {
   "connectors.componentImport": "Will import",
   "connectors.componentUnsupported": "Unsupported",
   "connectors.generatedSecret":
-    "Saved to Pi Bot’s encrypted secret store at install; never echoed.",
-  "connectors.generatedSetting": "Saved as a regular Pi Bot setting at install.",
-  "connectors.unsupported.policy-bypass": "Would bypass Pi Bot policy and approval gates",
+    "Saved to meowDot’s encrypted secret store at install; never echoed.",
+  "connectors.generatedSetting": "Saved as a regular meowDot setting at install.",
+  "connectors.unsupported.policy-bypass": "Would bypass meowDot policy and approval gates",
   "connectors.unsupported.executable": "Executable entry points are never imported",
   "connectors.unsupported.not-supported": "Not supported in this release",
   "connectors.unsupported.secret":
@@ -627,7 +627,7 @@ export const connectorsEn: Record<keyof typeof connectorsZh, string> = {
   "connectors.transport.stdio": "Local command",
   "connectors.transport.builtin": "Built-in driver",
   "connectors.network": "Allowed network domains",
-  "connectors.bundledNode": "Runs with Pi Bot's bundled Node",
+  "connectors.bundledNode": "Runs with meowDot's bundled Node",
   "connectors.noNetwork": "No network domains declared",
   "connectors.remove": "Remove",
   "connectors.removeNetworkDomain": "Remove network domain {domain}",
@@ -667,7 +667,7 @@ export const connectorsEn: Record<keyof typeof connectorsZh, string> = {
     "Disconnect removes this connection’s credentials and remembered grants, but keeps the extension installed. Continue?",
   "connectors.uninstall": "Remove",
   "connectors.uninstallConfirm":
-    "Remove {name}? Its connections disconnect, and the tokens and grants Pi Bot kept for it are deleted. History and records are kept.",
+    "Remove {name}? Its connections disconnect, and the tokens and grants meowDot kept for it are deleted. History and records are kept.",
   "connectors.uninstallConnections": "Connections removed with it:",
   "connectors.uninstallSkillsKept":
     "Skills already copied to Bots or groups are kept; manage them in each one's skills after removal.",
@@ -707,7 +707,7 @@ export const connectorsEn: Record<keyof typeof connectorsZh, string> = {
   "connectors.toolMode.confirmWrite": "Write · confirmation required",
   "connectors.toolMode.disabled": "Disabled",
   "connectors.toolMode.readOnlyLocked":
-    "Pi Bot knows this tool may write data, so it cannot be marked read-only. Require confirmation or disable it.",
+    "meowDot knows this tool may write data, so it cannot be marked read-only. Require confirmation or disable it.",
   "connectors.suggested": "The server marks this tool read-only",
   "connectors.toolsNote":
     "Choose what this connection can do. Disabled tools are never used. Read-only tools view information; changes follow the confirmation option you choose.",

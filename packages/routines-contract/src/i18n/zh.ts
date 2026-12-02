@@ -95,7 +95,7 @@ export const routinesZh = {
   "routines.bot": "由哪个 Bot 做",
   "routines.noBots": "没有可用的 Bot，请先创建或恢复一个 Bot。",
   "routines.agentExecutor":
-    "外部 Agent 用它自己的程序和账号运行这个例行任务，费用记在它自己的账号上，不计入 Pi Bot 的费用预算；它要你确认时，例行任务会等你并通知你。",
+    "外部 Agent 用它自己的程序和账号运行这个例行任务，费用记在它自己的账号上，不计入 meowDot 的费用预算；它要你确认时，例行任务会等你并通知你。",
   "routines.instructions": "每次运行的说明",
   "routines.triggers": "触发器",
   "routines.cron": "定时",
@@ -286,7 +286,7 @@ export const routinesZh = {
   "routines.deleted": "任务已删除",
   "routines.leave": "放弃未保存的修改？",
   "routines.footer":
-    "关掉窗口照常运行；完全退出后的行为由设置 › 例行任务中的「完全退出 Pi Bot 后」决定。也可以在聊天里提议任务，由你确认。",
+    "关掉窗口照常运行；完全退出后的行为由设置 › 例行任务中的「完全退出 meowDot 后」决定。也可以在聊天里提议任务，由你确认。",
   "routines.footerStop": "关掉窗口照常运行，完全退出则停止。也可以在聊天里提议任务，由你确认。",
   "routines.footerContinue":
     "关掉窗口照常运行，完全退出后仅例行任务继续运行；电脑睡眠时任务暂停。也可以在聊天里提议任务，由你确认。",

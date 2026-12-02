@@ -2,29 +2,29 @@ export const independentBackgroundZh = {
   "background.reason.data_dir":
     "独立数据目录不支持登录时启动后台服务；请使用默认安装及默认数据目录。",
   "background.title": "完全退出之后",
-  "background.startupFailed": "Pi Bot 没能启动。可以重试；仍然失败时请导出日志并联系开发者。",
+  "background.startupFailed": "meowDot 没能启动。可以重试；仍然失败时请导出日志并联系开发者。",
   "background.startupTimeout": "后台服务启动超时。电脑负载高时会慢一些，可以重试。",
   "background.startupSecurityTimeout":
     "后台安全检查超时。可以重试；仍然失败时请导出日志并联系开发者。",
   "background.startupWindowsListenerUnverified":
-    "Windows 无法确认本机后台服务的监听端口属于 Pi Bot。可以在 Windows 更新中检查累积更新，安装后再试。如果仍然失败，请将下方目录中的启动日志片段脱敏后，连同 Windows 内部版本号发给开发者。\n{logsFolder}",
-  "background.startupOldVersion": "旧版本的 Pi Bot 还在运行。请先完全退出旧版本，再重试。",
+    "Windows 无法确认本机后台服务的监听端口属于 meowDot。可以在 Windows 更新中检查累积更新，安装后再试。如果仍然失败，请将下方目录中的启动日志片段脱敏后，连同 Windows 内部版本号发给开发者。\n{logsFolder}",
+  "background.startupOldVersion": "旧版本的 meowDot 还在运行。请先完全退出旧版本，再重试。",
   "background.startupDataFolderUnsafe":
-    "Pi Bot 的数据文件夹可以被这台电脑上的其他账户修改，为了安全没有启动后台服务。请使用默认数据位置（你自己的用户文件夹），或收紧这个文件夹的权限后重试。",
+    "meowDot 的数据文件夹可以被这台电脑上的其他账户修改，为了安全没有启动后台服务。请使用默认数据位置（你自己的用户文件夹），或收紧这个文件夹的权限后重试。",
   "background.startupDataFolderPathTooLong":
-    "Pi Bot 的数据文件夹路径太长，后台服务放不下它的本机连接文件（套接字），所以没能启动：\n{folder}\n请把数据文件夹换到更短的路径（不超过 {max} 个英文字符，中文等其他字符占得更多），或使用默认数据位置，然后重试。",
+    "meowDot 的数据文件夹路径太长，后台服务放不下它的本机连接文件（套接字），所以没能启动：\n{folder}\n请把数据文件夹换到更短的路径（不超过 {max} 个英文字符，中文等其他字符占得更多），或使用默认数据位置，然后重试。",
   "background.startupRetry": "重试",
   "background.startupQuit": "退出",
   "background.windowsUnavailable":
     "关闭窗口后仍在托盘运行，例行任务照常执行；完全退出会停止。这个系统暂不支持完全退出后继续调度。",
-  "background.exit": "完全退出 Pi Bot 后",
+  "background.exit": "完全退出 meowDot 后",
   "background.independent.stop": "停止",
   "background.independent.continue": "继续跑例行任务",
   "background.note": "继续时只跑例行任务，私聊和群聊会停下。注销、睡眠、关机仍会中断。",
   "background.login": "登录时在后台启动",
   "background.loginNote":
-    "登录电脑时只启动后台服务，不打开窗口，之后打开 Pi Bot 会更快；后台运行期间例行任务照常执行。选「停止」时，完全退出后服务会停到下次登录。",
-  "background.loginDefaultTitle": "Pi Bot 会在登录时于后台启动",
+    "登录电脑时只启动后台服务，不打开窗口，之后打开 meowDot 会更快；后台运行期间例行任务照常执行。选「停止」时，完全退出后服务会停到下次登录。",
+  "background.loginDefaultTitle": "meowDot 会在登录时于后台启动",
   "background.loginDefaultBody":
     "这样打开窗口更快，不会自动弹出窗口。不需要的话，可以在「设置 · 通用」的「登录这台电脑时」里改成「不启动」或「打开窗口」。",
   "background.actual": "后台实际状态",
@@ -49,9 +49,9 @@ export const independentBackgroundZh = {
   "background.reason.platform_unverified": "这个系统暂不支持登录时启动后台",
   "background.reason.manager_unavailable": "用户服务管理器不可用",
   "background.reason.query_failed": "无法查询用户服务实际状态",
-  "tray.status": "Pi Bot · {state}",
-  "tray.statusOneTask": "Pi Bot · {state} · 1 个任务进行中",
-  "tray.statusTasks": "Pi Bot · {state} · {count} 个任务进行中",
+  "tray.status": "meowDot · {state}",
+  "tray.statusOneTask": "meowDot · {state} · 1 个任务进行中",
+  "tray.statusTasks": "meowDot · {state} · {count} 个任务进行中",
   "tray.state.running": "后台运行中",
   "tray.state.starting": "启动中",
   "tray.state.stopping": "正在停止",
@@ -64,42 +64,42 @@ export const independentBackgroundZh = {
   "tray.newChat": "新对话",
   "tray.closeWindow": "关闭窗口（例行任务照常运行）",
   "tray.quitAll": "完全退出（例行任务也停止）",
-  "tray.keyringRestart": "钥匙串暂时不可用，请重启 Pi Bot",
-  "tray.keyringRestartTitle": "需要重启 Pi Bot",
+  "tray.keyringRestart": "钥匙串暂时不可用，请重启 meowDot",
+  "tray.keyringRestartTitle": "需要重启 meowDot",
   "tray.keyringRestartBody":
-    "系统钥匙串暂时不可用，Pi Bot 无法自动恢复。请从托盘菜单选「完全退出」，再重新打开 Pi Bot。",
+    "系统钥匙串暂时不可用，meowDot 无法自动恢复。请从托盘菜单选「完全退出」，再重新打开 meowDot。",
 } as const;
 export const independentBackgroundEn = {
   "background.reason.data_dir":
     "Starting the background service at sign-in is unavailable for a separate data directory. Use the default installation and data directory.",
   "background.title": "After quitting",
   "background.startupFailed":
-    "Pi Bot couldn’t start. Retry; if it keeps failing, export the logs and contact the developer.",
+    "meowDot couldn’t start. Retry; if it keeps failing, export the logs and contact the developer.",
   "background.startupTimeout":
     "The background service took too long to start. A busy computer makes this slower; you can retry.",
   "background.startupSecurityTimeout":
     "The background security check timed out. Retry; if it keeps failing, export the logs and contact the developer.",
   "background.startupWindowsListenerUnverified":
-    "Windows couldn’t verify that Pi Bot owns the local listener for its background service. Check Windows Update for a cumulative update and retry after installing it. If it still fails, send the developer a redacted excerpt from the startup logs below and your Windows build number.\n{logsFolder}",
+    "Windows couldn’t verify that meowDot owns the local listener for its background service. Check Windows Update for a cumulative update and retry after installing it. If it still fails, send the developer a redacted excerpt from the startup logs below and your Windows build number.\n{logsFolder}",
   "background.startupOldVersion":
-    "An older version of Pi Bot is still running. Quit it completely, then retry.",
+    "An older version of meowDot is still running. Quit it completely, then retry.",
   "background.startupDataFolderUnsafe":
-    "Other accounts on this computer can change Pi Bot’s data folder, so the background service was not started, for safety. Use the default data location (your own user folder), or restrict the folder’s permissions, then retry.",
+    "Other accounts on this computer can change meowDot’s data folder, so the background service was not started, for safety. Use the default data location (your own user folder), or restrict the folder’s permissions, then retry.",
   "background.startupDataFolderPathTooLong":
-    "Pi Bot’s data folder path is too long for the background service’s local connection file (socket), so it could not start:\n{folder}\nMove the data folder to a shorter path (no more than {max} English letters; other characters take up more room), or use the default data location, then retry.",
+    "meowDot’s data folder path is too long for the background service’s local connection file (socket), so it could not start:\n{folder}\nMove the data folder to a shorter path (no more than {max} English letters; other characters take up more room), or use the default data location, then retry.",
   "background.startupRetry": "Retry",
   "background.startupQuit": "Quit",
   "background.windowsUnavailable":
-    "Closing the window keeps Pi Bot and routines running in the tray. Quitting completely stops them; independent scheduling after quitting isn't supported on this system yet.",
-  "background.exit": "After you quit Pi Bot",
+    "Closing the window keeps meowDot and routines running in the tray. Quitting completely stops them; independent scheduling after quitting isn't supported on this system yet.",
+  "background.exit": "After you quit meowDot",
   "background.independent.stop": "Stop",
   "background.independent.continue": "Keep running schedules",
   "background.note":
     "Only routines keep running; chats and groups stop. Signing out, sleep and shutdown still interrupt them.",
   "background.login": "Start in the background at sign-in",
   "background.loginNote":
-    "Starts only the background service when you sign in, without opening a window, so Pi Bot opens faster later; routines run while it is running. With Stop, quitting completely stops the service until the next sign-in.",
-  "background.loginDefaultTitle": "Pi Bot starts in the background at sign-in",
+    "Starts only the background service when you sign in, without opening a window, so meowDot opens faster later; routines run while it is running. With Stop, quitting completely stops the service until the next sign-in.",
+  "background.loginDefaultTitle": "meowDot starts in the background at sign-in",
   "background.loginDefaultBody":
     "This makes the window open faster and never opens it by itself. To change it, pick Don't start or Open window under When you sign in to this computer in Settings · General.",
   "background.actual": "Actual background state",
@@ -125,9 +125,9 @@ export const independentBackgroundEn = {
     "Starting the background at sign-in isn't supported on this system yet",
   "background.reason.manager_unavailable": "User service manager unavailable",
   "background.reason.query_failed": "Unable to query actual user service state",
-  "tray.status": "Pi Bot · {state}",
-  "tray.statusOneTask": "Pi Bot · {state} · 1 task in progress",
-  "tray.statusTasks": "Pi Bot · {state} · {count} tasks in progress",
+  "tray.status": "meowDot · {state}",
+  "tray.statusOneTask": "meowDot · {state} · 1 task in progress",
+  "tray.statusTasks": "meowDot · {state} · {count} tasks in progress",
   "tray.state.running": "Running in background",
   "tray.state.starting": "Starting",
   "tray.state.stopping": "Stopping",
@@ -140,8 +140,8 @@ export const independentBackgroundEn = {
   "tray.newChat": "New chat",
   "tray.closeWindow": "Close window (routines keep running)",
   "tray.quitAll": "Quit completely (routines stop too)",
-  "tray.keyringRestart": "Keychain unavailable: restart Pi Bot",
-  "tray.keyringRestartTitle": "Pi Bot needs a restart",
+  "tray.keyringRestart": "Keychain unavailable: restart meowDot",
+  "tray.keyringRestartTitle": "meowDot needs a restart",
   "tray.keyringRestartBody":
-    "The system keychain is temporarily unavailable and Pi Bot can't recover on its own. Choose Quit completely from the tray menu, then open Pi Bot again.",
+    "The system keychain is temporarily unavailable and meowDot can't recover on its own. Choose Quit completely from the tray menu, then open meowDot again.",
 } as const;

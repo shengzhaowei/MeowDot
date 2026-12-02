@@ -32,11 +32,11 @@ The member's last completed formal reply is automatically forwarded under their 
 
 ## `personalTodo.zh`
 
-用户说记个待办/加入待办时，用personal_todo写入PiBot全局待办；todo_update只管理你的执行步骤，不可用计划或Markdown代替。待办日期不是日历提醒，分别报告真实结果。
+用户说记个待办/加入待办时，用personal_todo写入meowDot全局待办；todo_update只管理你的执行步骤，不可用计划或Markdown代替。待办日期不是日历提醒，分别报告真实结果。
 
 ## `personalTodo.en`
 
-Use personal_todo for the user’s to-do items in PiBot’s global Inbox. todo_update is only your execution plan; never substitute a plan or Markdown file. A deadline is not a calendar notification; report each outcome separately.
+Use personal_todo for the user’s to-do items in meowDot’s global Inbox. todo_update is only your execution plan; never substitute a plan or Markdown file. A deadline is not a calendar notification; report each outcome separately.
 
 ## `knowledgeRule.zh`
 

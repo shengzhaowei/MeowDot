@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { createLogger } from "@pibot/observability";
 import { BotsRepo, SecretStore, SettingsRepo } from "@pibot/storage";
 import { resolvePersonaLanguage } from "../../core/personas/language.ts";
-import { piPersonas } from "../../core/personas/pi.ts";
+import { piPersonas } from "../../core/personas/meow.ts";
 import { createBrainRedactor } from "../../core/privacy.ts";
 import type { startBrain } from "../../index.ts";
 

@@ -257,29 +257,31 @@ export async function loadBuiltinPlugins(
   // apps/plugins also holds importable plugins with their own build (gmail: plugin/ and
   // dist/, no pibot.json). Only a folder with pibot.json is built in; a built-in folder that is
   // incomplete still fails loudly below. Without this the brain did not start (owner smoke).
-  const directories = (
+  const resolveManifest = async (directory: string): Promise<string | undefined> => {
+    const localGmail = options.includeLocalGmail === true && basename(directory) === "gmail";
+    const names = localGmail
+      ? ["meow.local.json", "pibot.local.json"]
+      : ["meow.json", "pibot.json"];
+    for (const candidate of names) {
+      if (await access(join(directory, candidate)).then(() => true, () => false)) {
+        return candidate;
+      }
+    }
+    return undefined;
+  };
+  const resolved = (
     await Promise.all(
       candidates.map(async (directory) => {
-        const localGmail = options.includeLocalGmail === true && basename(directory) === "gmail";
-        const manifest = localGmail ? "pibot.local.json" : "pibot.json";
-        return (await access(join(directory, manifest)).then(
-          () => true,
-          () => false,
-        ))
-          ? directory
-          : undefined;
+        const manifest = await resolveManifest(directory);
+        return manifest ? { directory, manifest } : undefined;
       }),
     )
-  ).filter((directory): directory is string => directory !== undefined);
+  ).filter((entry): entry is { directory: string; manifest: string } => entry !== undefined);
   const loaded = await Promise.all(
-    directories.map(async (directory) => {
-      const localGmail = options.includeLocalGmail === true && basename(directory) === "gmail";
-      const manifest = localGmail ? "pibot.local.json" : "pibot.json";
-      return {
-        plugin: parseDeclarativePlugin(await pluginFiles(directory, manifest)),
-        order: PiBotPluginManifestSchema.parse(await readJson(join(directory, manifest))).order,
-      };
-    }),
+    resolved.map(async ({ directory, manifest }) => ({
+      plugin: parseDeclarativePlugin(await pluginFiles(directory, manifest)),
+      order: PiBotPluginManifestSchema.parse(await readJson(join(directory, manifest))).order,
+    })),
   );
   return loaded.sort((left, right) => left.order - right.order).map((item) => item.plugin);
 }

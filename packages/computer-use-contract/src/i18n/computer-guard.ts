@@ -1,6 +1,6 @@
 // The always-on-top indicator shown while a Bot operates the computer.
 export const computerGuardZh = {
-  "computerGuard.title": "Pi Bot 正在操作电脑",
+  "computerGuard.title": "meowDot 正在操作电脑",
   "computerGuard.background": "{bot}正在操作 {apps} · 后台进行，不占你的鼠标",
   "computerGuard.foreground": "{bot}正在前台操作 {apps} · {step}",
   "computerGuard.waiting": "{bot}在等待前台 · {step}",
@@ -17,7 +17,7 @@ export const computerGuardZh = {
 } as const;
 
 export const computerGuardEn = {
-  "computerGuard.title": "Pi Bot is operating the computer",
+  "computerGuard.title": "meowDot is operating the computer",
   "computerGuard.background": "{bot} is operating {apps} · in the background, not using your mouse",
   "computerGuard.foreground": "{bot} is using the foreground in {apps} · {step}",
   "computerGuard.waiting": "{bot} is waiting for the foreground · {step}",

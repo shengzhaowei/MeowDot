@@ -63,7 +63,7 @@ export const permissionsZh = {
   "policy.reason.host_ssh_config_strict_host_key":
     "这个主机把 StrictHostKeyChecking 写成了 yes 以外的值（如 accept-new）；改回 yes 后再试",
   "policy.reason.host_ssh_config_option":
-    "这个主机的 SSH 配置里有 Pi Bot 不支持的选项；具体哪一行看 设置 → 权限 → 高级 → SSH 主机",
+    "这个主机的 SSH 配置里有 meowDot 不支持的选项；具体哪一行看 设置 → 权限 → 高级 → SSH 主机",
   "policy.reason.host_ssh_config_user":
     "这个主机没写可用的 User（允许一个 @，如 用户@机器）；补上后再试",
   "policy.reason.host_ssh_config_identity_outside_ssh":
@@ -254,7 +254,7 @@ export const permissionsZh = {
   "facts.value.outside_sandbox":
     "这次在沙箱外运行，没有文件和网络隔离：能读写你的整个用户目录、访问任意网络。只放行这一次，不会记住",
   "facts.value.acp_editor_terminal_unisolated":
-    "命令将由编辑器终端直接执行；Pi Bot 无法证明编辑器提供了系统隔离",
+    "命令将由编辑器终端直接执行；meowDot 无法证明编辑器提供了系统隔离",
   "facts.value.editor_session_rememberable":
     "可选「本次会话都允许」：仅本 ACP 会话内，同样的程序和参数不再询问；会话结束即失效，不保存为授权",
   "facts.value.outside_delete": "将删除工作位置以外的文件",
@@ -281,7 +281,7 @@ export const permissionsZh = {
   "isolation.reason.windows_unisolated":
     "Windows 暂不支持命令隔离，每条命令都要你批准后才直接运行。",
   "isolation.reason.acp_editor_terminal_unisolated":
-    "命令由编辑器终端直接执行；Pi Bot 无法证明编辑器提供了系统隔离。",
+    "命令由编辑器终端直接执行；meowDot 无法证明编辑器提供了系统隔离。",
   "isolation.reason.platform_unsupported": "这个系统不支持命令隔离。",
   "isolation.reason.sandbox_dependencies_or_runtime_unavailable": "隔离组件缺失或无法启动。",
   "isolation.reason.linux_bubblewrap_missing":
@@ -541,11 +541,11 @@ export const permissionsEn: { [K in keyof typeof permissionsZh]: string } = {
     "Host SSH currently works only in ordinary macOS chats on this computer",
   "policy.reason.host_ssh_configuration_unavailable": "This alias is not in ~/.ssh/config",
   "policy.reason.host_ssh_unsupported_configuration":
-    "This host's SSH configuration uses an unsupported feature; Pi Bot will not drop it to connect",
+    "This host's SSH configuration uses an unsupported feature; meowDot will not drop it to connect",
   "policy.reason.host_ssh_config_strict_host_key":
     "This host sets StrictHostKeyChecking to something other than yes (such as accept-new); change it to yes and retry",
   "policy.reason.host_ssh_config_option":
-    "This host's SSH configuration uses an option Pi Bot does not support; see Settings → Permissions → Advanced → SSH hosts for the exact line",
+    "This host's SSH configuration uses an option meowDot does not support; see Settings → Permissions → Advanced → SSH hosts for the exact line",
   "policy.reason.host_ssh_config_user":
     "This host has no usable User (one @ is allowed, e.g. user@machine); add it and retry",
   "policy.reason.host_ssh_config_identity_outside_ssh":
@@ -749,7 +749,7 @@ export const permissionsEn: { [K in keyof typeof permissionsZh]: string } = {
   "facts.value.outside_sandbox":
     "This run is outside the sandbox, with no file or network isolation: it can read and write your whole user folder and reach any network. Allowed this once only, never remembered",
   "facts.value.acp_editor_terminal_unisolated":
-    "The command runs directly in the editor terminal; Pi Bot cannot verify system isolation there",
+    "The command runs directly in the editor terminal; meowDot cannot verify system isolation there",
   "facts.value.editor_session_rememberable":
     "“Allow for this session” covers the same program and arguments in this ACP session only; it ends with the session and is never saved as a permission",
   "facts.value.outside_delete": "Deletes files outside the working folders",
@@ -778,7 +778,7 @@ export const permissionsEn: { [K in keyof typeof permissionsZh]: string } = {
   "isolation.reason.windows_unisolated":
     "Windows doesn't support command isolation yet. Each command runs directly only after you approve it.",
   "isolation.reason.acp_editor_terminal_unisolated":
-    "The command runs directly in the editor terminal; Pi Bot cannot verify system isolation there.",
+    "The command runs directly in the editor terminal; meowDot cannot verify system isolation there.",
   "isolation.reason.platform_unsupported": "This system doesn't support command isolation.",
   "isolation.reason.sandbox_dependencies_or_runtime_unavailable":
     "The isolation components are missing or failed to start.",

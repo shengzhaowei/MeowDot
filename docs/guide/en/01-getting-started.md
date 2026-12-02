@@ -118,7 +118,7 @@ If Screen Recording hasn't taken effect after you enable it, click **Restart Pi 
 
 ### 5. Meet your main bot
 
-![Meet Pi](../images/en/welcome-meet-pi.png)
+![Meet Pi](../images/en/welcome-meet-meow.png)
 
 Pi is your main Bot. Click a suggestion, or **Chat with Pi** to open the main window.
 

@@ -1,4 +1,4 @@
-import { piHistoryPrompts } from "./prompts/pi-history.ts";
+import { meowHistoryPrompts as piHistoryPrompts } from "./prompts/meow-history.ts";
 // Exact persisted defaults from git history; do not normalize user-authored personas.
 export const historicalPiPersonas = [
   // 2732deb3: the first default.

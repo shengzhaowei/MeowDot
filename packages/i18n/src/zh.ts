@@ -62,7 +62,7 @@ import { workspaceZh } from "./sections/workspace.ts";
 import { yoloZh } from "./sections/yolo.ts";
 
 const common = {
-  "app.name": "Pi Bot",
+  "app.name": "meowDot",
   "common.back": "上一步",
   "common.continue": "继续",
   "common.getStarted": "开始使用",
@@ -107,7 +107,7 @@ const common = {
   "chatFont.small": "小",
   "chatFont.medium": "中",
   "chatFont.large": "大",
-  "welcome.title": "认识一下 Pi Bot",
+  "welcome.title": "认识一下 meowDot",
   "welcome.subtitle": "你的 Bot 团队，在你自己的电脑上干活",
   "welcome.progress": "第 {step} 步，共 {total} 步",
   "welcome.value.team.title": "一群 Bot 帮你干活",
@@ -161,9 +161,9 @@ const common = {
   "welcome.computer.title": "系统权限",
   "welcome.computer.body": "让 Bot 能操作电脑上的应用；每次操作仍按权限设置确认。",
   "welcome.computer.later": "稍后再说",
-  "welcome.computer.restartHint": "开启屏幕录制后，如果仍未生效，请重启 Pi Bot。",
-  "welcome.computer.restart": "重启 Pi Bot",
-  "welcome.computer.restartFailed": "没能重启 Pi Bot，请完全退出后重新打开。",
+  "welcome.computer.restartHint": "开启屏幕录制后，如果仍未生效，请重启 meowDot。",
+  "welcome.computer.restart": "重启 meowDot",
+  "welcome.computer.restartFailed": "没能重启 meowDot，请完全退出后重新打开。",
   "welcome.pi.title": "认识你的主 Bot",
   "welcome.pi.subtitle":
     "Pi 是你的主 Bot。先聊聊你的想法；之后可以在侧栏新建更多 Bot、拉群聊或设置例行任务。",
@@ -190,7 +190,7 @@ const common = {
   "startup.readonly": "连接完成前无法发送、审批或修改设置。缓存不代表已发送。",
   "startup.clearFailed": "界面缓存未能清除，旧预览可能仍在磁盘上。请重试；运行历史尚未清理。",
   "startup.newerData":
-    "此数据由更新版本的 Pi Bot 创建，当前版本无法打开。请升级 Pi Bot 后重试；不要删除数据。",
+    "此数据由更新版本的 meowDot 创建，当前版本无法打开。请升级 meowDot 后重试；不要删除数据。",
   "startup.clear": "清除界面缓存",
   "startup.clearNote": "移除本机保存的侧栏和最近消息预览，本次退出前不再保存。",
   "brain.starting": "后台服务启动中…",
@@ -234,26 +234,26 @@ const common = {
   "settings.browserSection": "浏览器",
   "settings.browserDefault": "默认浏览器",
   "settings.browserUnknown": "未知",
-  "settings.browserExtension": "Pi Bot 插件",
+  "settings.browserExtension": "meowDot 插件",
   "settings.browserExtensionStatus.connected": "已连接",
   "settings.browserExtensionStatus.installed": "未连接（以前连接过）",
   "settings.browserExtensionStatus.edgeNotListed": "尚未在 Microsoft Edge 加载项商店上架",
   "settings.browserExtensionStatus.not_installed": "未安装",
   "settings.browserExtensionStatus.unsupported": "不支持",
   "settings.browserExtensionStatus.separate_data_dir":
-    "这个 Pi Bot 使用单独的数据目录，没有接管浏览器扩展。点「在这里连接」后，扩展改为连接这里，主程序会连不上扩展，直到这里退出。",
+    "这个 meowDot 使用单独的数据目录，没有接管浏览器扩展。点「在这里连接」后，扩展改为连接这里，主程序会连不上扩展，直到这里退出。",
   "settings.browserExtensionStatus.other_instance":
-    "浏览器扩展已连接到另一个 Pi Bot。点「在这里连接」可改为连接这里。",
+    "浏览器扩展已连接到另一个 meowDot。点「在这里连接」可改为连接这里。",
   "settings.browserExtensionConnectHere": "在这里连接",
   "settings.browserPreference": "使用方式",
   "settings.browserPreferenceUser": "优先用你的浏览器（用你的登录）",
-  "settings.browserPreferenceBot": "只用 Pi Bot 自带的 Bot 浏览器",
+  "settings.browserPreferenceBot": "只用 meowDot 自带的 Bot 浏览器",
   "settings.startup": "启动",
   "settings.openAtLogin": "登录时启动",
-  "settings.openAtLoginNote": "登录这台电脑后自动启动 Pi Bot。",
+  "settings.openAtLoginNote": "登录这台电脑后自动启动 meowDot。",
   "settings.showTrayIcon": "显示托盘图标",
   "settings.showTrayIconNote":
-    "关闭窗口后 Pi Bot 继续在后台运行，可以从托盘或菜单栏打开；要完全退出，用托盘菜单里的「完全退出」。",
+    "关闭窗口后 meowDot 继续在后台运行，可以从托盘或菜单栏打开；要完全退出，用托盘菜单里的「完全退出」。",
   "settings.about": "关于",
   "settings.exportLogs": "导出日志",
   "settings.exportLogsNote":
@@ -308,10 +308,10 @@ const common = {
     "模型厂商拒绝了这次请求（模型名或参数不被支持）。直接重试不会成功，请换一个模型或检查模型设置。",
   "errors.aborted": "回复已停止，已生成的内容会保留。",
   "errors.internal": "出现了内部错误。请重试；如果仍然失败，请导出日志联系开发者。",
-  "tray.open": "打开 Pi Bot",
+  "tray.open": "打开 meowDot",
   "tray.quit": "退出",
-  "tray.backgroundTitle": "Pi Bot 仍在后台运行",
-  "tray.backgroundBody": "可以从托盘打开 Pi Bot。要完全退出，请使用托盘菜单中的「完全退出」。",
+  "tray.backgroundTitle": "meowDot 仍在后台运行",
+  "tray.backgroundBody": "可以从托盘打开 meowDot。要完全退出，请使用托盘菜单中的「完全退出」。",
 } as const;
 
 export const zhSections = {

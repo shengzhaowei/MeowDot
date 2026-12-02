@@ -63,7 +63,7 @@ import { yoloEn } from "./sections/yolo.ts";
 import type { TranslationTable } from "./zh.ts";
 
 const common = {
-  "app.name": "Pi Bot",
+  "app.name": "meowDot",
   "common.back": "Back",
   "common.continue": "Continue",
   "common.getStarted": "Get started",
@@ -108,7 +108,7 @@ const common = {
   "chatFont.small": "Small",
   "chatFont.medium": "Medium",
   "chatFont.large": "Large",
-  "welcome.title": "Meet Pi Bot",
+  "welcome.title": "Meet meowDot",
   "welcome.subtitle": "Your bot team, working on your own computer",
   "welcome.progress": "Step {step} of {total}",
   "welcome.value.team.title": "A team of bots",
@@ -173,9 +173,9 @@ const common = {
     "Let bots operate apps on this computer. Each operation still follows your permission settings.",
   "welcome.computer.later": "Not now",
   "welcome.computer.restartHint":
-    "If Screen Recording still has not taken effect after you enable it, restart Pi Bot.",
-  "welcome.computer.restart": "Restart Pi Bot",
-  "welcome.computer.restartFailed": "Couldn’t restart Pi Bot. Fully quit and reopen it.",
+    "If Screen Recording still has not taken effect after you enable it, restart meowDot.",
+  "welcome.computer.restart": "Restart meowDot",
+  "welcome.computer.restartFailed": "Couldn’t restart meowDot. Fully quit and reopen it.",
   "welcome.pi.title": "Meet your main bot",
   "welcome.pi.subtitle":
     "Pi is your main bot. Start by sharing your ideas. Later you can create more bots, group chats and scheduled tasks from the sidebar.",
@@ -204,7 +204,7 @@ const common = {
   "startup.clearFailed":
     "The interface cache could not be cleared; old previews may remain on disk. Retry; run history has not been cleaned.",
   "startup.newerData":
-    "This data was created by a newer version of Pi Bot and cannot be opened by this version. Update Pi Bot and retry; do not delete the data.",
+    "This data was created by a newer version of meowDot and cannot be opened by this version. Update meowDot and retry; do not delete the data.",
   "startup.clear": "Clear interface cache",
   "startup.clearNote":
     "Remove locally saved sidebar and recent message previews; pause saving until next launch.",
@@ -252,26 +252,26 @@ const common = {
   "settings.browserSection": "Browser",
   "settings.browserDefault": "Default browser",
   "settings.browserUnknown": "Unknown",
-  "settings.browserExtension": "Pi Bot extension",
+  "settings.browserExtension": "meowDot extension",
   "settings.browserExtensionStatus.connected": "Connected",
   "settings.browserExtensionStatus.installed": "Disconnected (previously connected)",
   "settings.browserExtensionStatus.edgeNotListed": "Not yet listed in Microsoft Edge Add-ons",
   "settings.browserExtensionStatus.not_installed": "Not installed",
   "settings.browserExtensionStatus.unsupported": "Unsupported",
   "settings.browserExtensionStatus.separate_data_dir":
-    "This Pi Bot uses a separate data folder and has not taken over the browser extension. Choose Connect here to switch the extension to this copy; your main Pi Bot loses it until this copy quits.",
+    "This meowDot uses a separate data folder and has not taken over the browser extension. Choose Connect here to switch the extension to this copy; your main meowDot loses it until this copy quits.",
   "settings.browserExtensionStatus.other_instance":
-    "The browser extension is connected to another Pi Bot. Choose Connect here to switch it to this one.",
+    "The browser extension is connected to another meowDot. Choose Connect here to switch it to this one.",
   "settings.browserExtensionConnectHere": "Connect here",
   "settings.browserPreference": "Use browser",
   "settings.browserPreferenceUser": "Prefer your browser (use your sign-in)",
-  "settings.browserPreferenceBot": "Use only Pi Bot's built-in Bot browser",
+  "settings.browserPreferenceBot": "Use only meowDot's built-in Bot browser",
   "settings.startup": "Startup",
   "settings.openAtLogin": "Open at login",
-  "settings.openAtLoginNote": "Start Pi Bot automatically when you log in to this computer.",
+  "settings.openAtLoginNote": "Start meowDot automatically when you log in to this computer.",
   "settings.showTrayIcon": "Show tray icon",
   "settings.showTrayIconNote":
-    "After you close the window, Pi Bot keeps running in the background; open it from the tray or menu bar. To quit completely, use Quit completely in the tray menu.",
+    "After you close the window, meowDot keeps running in the background; open it from the tray or menu bar. To quit completely, use Quit completely in the tray menu.",
   "settings.about": "About",
   "settings.exportLogs": "Export logs",
   "settings.exportLogsNote":
@@ -339,11 +339,11 @@ const common = {
   "errors.aborted": "The reply was stopped. The text generated so far has been kept.",
   "errors.internal":
     "Something went wrong internally. Try again. If the problem continues, export the logs and contact the developer.",
-  "tray.open": "Open Pi Bot",
+  "tray.open": "Open meowDot",
   "tray.quit": "Quit",
-  "tray.backgroundTitle": "Pi Bot is still running in the background",
+  "tray.backgroundTitle": "meowDot is still running in the background",
   "tray.backgroundBody":
-    "Open Pi Bot from the tray. To exit completely, choose Quit completely from the tray menu.",
+    "Open meowDot from the tray. To exit completely, choose Quit completely from the tray menu.",
 } as const;
 
 export const enSections = {

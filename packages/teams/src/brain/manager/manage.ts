@@ -5,7 +5,7 @@ import type { LocalToolResult } from "@pibot/agent";
 import type { CapabilityContext, ToolRunContext } from "@pibot/brain/kit";
 import type { Bot } from "@pibot/protocol";
 import { piManagerTools } from "@pibot/teams-contract";
-import { PiDispatchesRepo } from "../../store/pi-dispatches.ts";
+import { PiDispatchesRepo } from "../../store/meow-dispatches.ts";
 import { managerFailure } from "./errors.ts";
 import {
   allBots,

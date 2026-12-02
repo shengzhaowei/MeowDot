@@ -1,6 +1,6 @@
-appId: app.pibot.desktop
-productName: Pi Bot
-artifactName: PiBot-${version}-${os}-${arch}-test.${ext}
+appId: app.meowdot.desktop
+productName: meowDot
+artifactName: meowDot-${version}-${os}-${arch}-test.${ext}
 extraMetadata:
   pibotBuildMode: test
 directories:
@@ -55,8 +55,9 @@ publish:
 # The sign-in page's "back to Pi Bot" link (Info.plist on macOS, desktop file on Linux;
 # Windows registers at runtime, see src/main/window/app-url.ts).
 protocols:
-  - name: Pi Bot
+  - name: meowDot
     schemes:
+      - meowdot
       - pibot
 mac:
   extraResources:

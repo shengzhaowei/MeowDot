@@ -32,6 +32,32 @@ function readStringArray(storageKey: string): string[] {
   }
 }
 
+function parseConversationFromUrl(pathname = window.location.pathname): SelectedConversation | null {
+  const botMatch = /^\/bot\/([^/?#]+)\/?$/.exec(pathname);
+  if (botMatch?.[1]) {
+    try {
+      return { kind: "dm", botId: decodeURIComponent(botMatch[1]) };
+    } catch {
+      return null;
+    }
+  }
+  const groupMatch = /^\/group\/([^/?#]+)\/?$/.exec(pathname);
+  if (groupMatch?.[1]) {
+    try {
+      return { kind: "group", groupId: decodeURIComponent(groupMatch[1]) };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function conversationToPath(target: SelectedConversation): string {
+  return target.kind === "dm"
+    ? `/bot/${encodeURIComponent(target.botId)}`
+    : `/group/${encodeURIComponent(target.groupId)}`;
+}
+
 function WorkspaceShell() {
   const { peer, status, reconnect } = useGrokRpc();
   const [theme, setTheme] = useState<"light" | "dark">(readInitialTheme);
@@ -50,7 +76,9 @@ function WorkspaceShell() {
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const [unreadKeys, setUnreadKeys] = useState<Set<string>>(() => new Set());
 
-  const [selected, setSelected] = useState<SelectedConversation | null>(null);
+  const [selected, setSelected] = useState<SelectedConversation | null>(() =>
+    parseConversationFromUrl(),
+  );
   const [draftId, setDraftId] = useState<string | undefined>(undefined);
 
   // Modals & drawers
@@ -110,12 +138,29 @@ function WorkspaceShell() {
     setModelSummary(modelList.length > 0 ? `${modelList.length} 模型可用` : "未配置模型");
 
     setSelected((prev) => {
-      if (prev) {
-        if (prev.kind === "dm" && activeBots.some((b) => b.id === prev.botId)) return prev;
-        if (prev.kind === "group" && activeGroups.some((g) => g.id === prev.groupId)) return prev;
+      const candidate = prev ?? parseConversationFromUrl();
+      let resolved: SelectedConversation | null = null;
+      if (candidate) {
+        if (candidate.kind === "dm" && activeBots.some((b) => b.id === candidate.botId)) {
+          resolved = candidate;
+        } else if (
+          candidate.kind === "group" &&
+          activeGroups.some((g) => g.id === candidate.groupId)
+        ) {
+          resolved = candidate;
+        }
       }
-      const main = activeBots.find((b) => b.isMain) ?? activeBots[0];
-      return main ? { kind: "dm", botId: main.id } : null;
+      if (!resolved) {
+        const main = activeBots.find((b) => b.isMain) ?? activeBots[0];
+        resolved = main ? { kind: "dm", botId: main.id } : null;
+      }
+      if (resolved) {
+        const nextPath = conversationToPath(resolved);
+        if (window.location.pathname !== nextPath) {
+          window.history.replaceState(null, "", nextPath);
+        }
+      }
+      return resolved;
     });
   }, [peer]);
 
@@ -131,6 +176,11 @@ function WorkspaceShell() {
       }),
       peer.on("approval.resolved", ({ id }) => {
         setApprovals((prev) => prev.filter((x) => x.id !== id));
+      }),
+      peer.on("drafts.changed", ({ approvalId, status }) => {
+        if (status !== "pending") {
+          setApprovals((prev) => prev.filter((x) => x.id !== approvalId));
+        }
       }),
       peer.on("chat.message", (evt) => {
         const key = evt.groupId ? `group:${evt.groupId}` : `dm:${evt.botId}`;
@@ -158,6 +208,10 @@ function WorkspaceShell() {
   const handleSelect = useCallback((target: SelectedConversation) => {
     setSelected(target);
     setDraftId(undefined);
+    const nextPath = conversationToPath(target);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState(null, "", nextPath);
+    }
     const key = target.kind === "dm" ? `dm:${target.botId}` : `group:${target.groupId}`;
     setUnreadKeys((prev) => {
       if (!prev.has(key)) return prev;
@@ -166,6 +220,34 @@ function WorkspaceShell() {
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseConversationFromUrl();
+      if (!parsed) return;
+      if (parsed.kind === "dm" && bots.some((b) => b.id === parsed.botId)) {
+        setSelected(parsed);
+        setDraftId(undefined);
+      } else if (parsed.kind === "group" && groups.some((g) => g.id === parsed.groupId)) {
+        setSelected(parsed);
+        setDraftId(undefined);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [bots, groups]);
+
+  useEffect(() => {
+    if (!selected) {
+      document.title = "meowDot";
+      return;
+    }
+    const label =
+      selected.kind === "dm"
+        ? bots.find((b) => b.id === selected.botId)?.name
+        : groups.find((g) => g.id === selected.groupId)?.name;
+    document.title = label && label !== "meowDot" ? `${label} · meowDot` : "meowDot";
+  }, [selected, bots, groups]);
 
   const handleTogglePin = useCallback((key: string) => {
     setPinnedKeys((prev) =>
@@ -226,10 +308,28 @@ function WorkspaceShell() {
   const handleResolveApproval = useCallback(
     async (id: string, decision: "allow" | "deny", remember: boolean) => {
       if (!peer) return;
-      await peer.call("approvals.resolve", { id, decision, remember });
-      setApprovals((prev) => prev.filter((a) => a.id !== id));
+      const target = approvals.find((a) => a.id === id);
+      try {
+        if (target?.draft) {
+          await peer.call("drafts.resolve", {
+            approvalId: id,
+            action: decision === "allow" ? "send" : "discard",
+            ...(decision === "allow" && remember && target.draft.canRememberTool
+              ? { rememberTool: true }
+              : {}),
+          });
+        } else {
+          await peer.call("approvals.resolve", { id, decision, remember });
+        }
+        setApprovals((prev) => prev.filter((a) => a.id !== id));
+      } catch (err) {
+        // Refresh pending list in case the approval expired or was already resolved
+        const fresh = await peer.call("approvals.pending", { limit: 100 }).catch(() => null);
+        if (fresh) setApprovals(fresh);
+        throw err;
+      }
     },
-    [peer],
+    [peer, approvals],
   );
 
   const handlePreviewUpdate = useCallback((key: string, text: string) => {

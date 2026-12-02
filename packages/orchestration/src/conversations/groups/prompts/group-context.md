@@ -8,7 +8,7 @@ Generates paid images only; cannot verify delivery or answer text. Use image_res
 
 ## `agentMember`
 
-External agent (its own program and account): takes plan steps and assigned tasks in the step's folder and reports back with its reply; does not answer ask_bot questions and runs no Pi Bot skill methods. / 外部 Agent（用户电脑上的程序和它自己的账号）：在步骤的文件夹里做计划步骤和分配的任务并用回复交回结果；不回答 ask_bot 提问，不运行 Pi Bot 技能方法。
+External agent (its own program and account): takes plan steps and assigned tasks in the step's folder and reports back with its reply; does not answer ask_bot questions and runs no meowDot skill methods. / 外部 Agent（用户电脑上的程序和它自己的账号）：在步骤的文件夹里做计划步骤和分配的任务并用回复交回结果；不回答 ask_bot 提问，不运行 meowDot 技能方法。
 
 ## `safety`
 

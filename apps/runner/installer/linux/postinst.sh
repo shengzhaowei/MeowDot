@@ -7,14 +7,14 @@ Pi Bot Runner installed to /opt/pibot-runner (/usr/bin/pibot).
 
 启用执行端（systemd 用户单元，没有替你启用）/ enable the per-user service:
   systemctl --user daemon-reload
-  systemctl --user enable --now pibot-runner.service
+  systemctl --user enable --now meow-runner.service
 状态 / status:
-  systemctl --user status pibot-runner.service
+  systemctl --user status meow-runner.service
   pibot runner status
 配对（先停单元，配对完再起）/ pair (stop the unit first, then start it again):
-  systemctl --user stop pibot-runner.service
+  systemctl --user stop meow-runner.service
   pibot runner pair
-  systemctl --user start pibot-runner.service
+  systemctl --user start meow-runner.service
 
 没有 Secret Service 的机器（无桌面会话 / 无 keyring）需要口令。写进
 ~/.config/pibot-runner/env （权限 0600），单元通过 EnvironmentFile 读它：

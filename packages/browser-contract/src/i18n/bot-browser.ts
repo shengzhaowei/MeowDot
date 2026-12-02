@@ -36,7 +36,7 @@ export const botBrowserZh = {
   "googleCompat.cancel": "取消",
   "googleCompat.bannerButton": "打开 Google 兼容模式",
   "botBrowser.googleSigninRefused":
-    "Google 不允许在内嵌的浏览器（包括这个 Bot 浏览器）里登录 Google 账号。这不是你的账号或密码有问题，重试也不会通过。要用 Google 的服务，以后请通过 Pi Bot 的官方 Google 连接；如果是想用 Google 账号登录别的网站，请改用那个网站自己的账号或其他登录方式。",
+    "Google 不允许在内嵌的浏览器（包括这个 Bot 浏览器）里登录 Google 账号。这不是你的账号或密码有问题，重试也不会通过。要用 Google 的服务，以后请通过 meowDot 的官方 Google 连接；如果是想用 Google 账号登录别的网站，请改用那个网站自己的账号或其他登录方式。",
   "botBrowser.takeoverStatus": "已接管 {time} · 登录状态会留在{name}的浏览器里",
   "botBrowser.statusWorking": "{name}正在使用浏览器",
   "botBrowser.statusIdle": "{name}用完了浏览器 · 10 分钟没用会自动关掉页面",
@@ -50,7 +50,7 @@ export const botBrowserZh = {
   "botBrowser.loadFailed":
     "这个页面没有打开（{error}），画面是空白的出错页。检查网络或代理设置后重新加载。",
   "botBrowser.loadBlocked":
-    "这个页面被 Pi Bot 拦下了（{error}），画面是空白的出错页。重新加载试试；还不行就检查联网设置。",
+    "这个页面被 meowDot 拦下了（{error}），画面是空白的出错页。重新加载试试；还不行就检查联网设置。",
   "botBrowser.reloadPage": "重新加载",
   "botBrowser.paused": "画面已暂停",
   "botBrowser.unavailable": "这台电脑上暂时不能显示浏览器画面。",
@@ -98,8 +98,8 @@ export const botBrowserZh = {
     "扩展尚未在 Microsoft Edge 加载项商店上架。本次任务继续使用 Bot 浏览器。",
   "browserExtension.install.title": "让 Bot 用你的 {browser}？",
   "browserExtension.install.description":
-    "装上 Pi Bot 扩展后，Bot 就能在你的浏览器里用你已登录的账号干活；它只在自己的「Pi Bot」标签组里操作，提交表单前先问你。这次先用 Bot 浏览器继续。",
-  "browserExtension.install.step.open": "在 {browser} 里打开 Pi Bot Browser 的商店页",
+    "装上 meowDot 扩展后，Bot 就能在你的浏览器里用你已登录的账号干活；它只在自己的「meowDot」标签组里操作，提交表单前先问你。这次先用 Bot 浏览器继续。",
+  "browserExtension.install.step.open": "在 {browser} 里打开 meowDot Browser 的商店页",
   "browserExtension.install.step.add": "点「添加至 Chrome」",
   "browserExtension.install.step.addFirefox": "点「添加到 Firefox」，再在扩展按钮里允许访问网站",
   "browserExtension.install.step.connect": "装好后会自动连上，之后的任务就用你的浏览器",
@@ -166,7 +166,7 @@ export const botBrowserEn: { [K in keyof typeof botBrowserZh]: string } = {
   "googleCompat.cancel": "Cancel",
   "googleCompat.bannerButton": "Turn on Google compatibility mode",
   "botBrowser.googleSigninRefused":
-    "Google doesn't allow signing in to a Google account from embedded browsers like this Bot browser. It isn't your account or password, and trying again won't get through. To use Google services, connect Google later through Pi Bot's official Google connection; to sign in to another site, use that site's own account or another sign-in option.",
+    "Google doesn't allow signing in to a Google account from embedded browsers like this Bot browser. It isn't your account or password, and trying again won't get through. To use Google services, connect Google later through meowDot's official Google connection; to sign in to another site, use that site's own account or another sign-in option.",
   "botBrowser.takeoverStatus": "Taken over for {time} · Sign-ins stay in {name}'s browser",
   "botBrowser.statusWorking": "{name} is using the browser",
   "botBrowser.statusIdle": "{name} is done with the browser · Pages close after 10 minutes unused",
@@ -182,7 +182,7 @@ export const botBrowserEn: { [K in keyof typeof botBrowserZh]: string } = {
   "botBrowser.loadFailed":
     "This page didn't load ({error}), so the view shows a blank error page. Check the network or proxy settings, then reload.",
   "botBrowser.loadBlocked":
-    "Pi Bot stopped this page ({error}), so the view shows a blank error page. Try reloading; if that doesn't help, check the network settings.",
+    "meowDot stopped this page ({error}), so the view shows a blank error page. Try reloading; if that doesn't help, check the network settings.",
   "botBrowser.reloadPage": "Reload",
   "botBrowser.paused": "View paused",
   "botBrowser.unavailable": "The browser view isn't available on this computer yet.",
@@ -230,8 +230,8 @@ export const botBrowserEn: { [K in keyof typeof botBrowserZh]: string } = {
     "The extension is not yet listed in Microsoft Edge Add-ons. This task continues in the Bot browser.",
   "browserExtension.install.title": "Let the Bot use your {browser}?",
   "browserExtension.install.description":
-    "With the Pi Bot extension, Bots work in your browser with the accounts you are signed in to. They stay in their own “Pi Bot” tab group and ask before submitting a form. This task continues in the Bot browser.",
-  "browserExtension.install.step.open": "Open Pi Bot Browser’s store page in {browser}",
+    "With the meowDot extension, Bots work in your browser with the accounts you are signed in to. They stay in their own “meowDot” tab group and ask before submitting a form. This task continues in the Bot browser.",
+  "browserExtension.install.step.open": "Open meowDot Browser’s store page in {browser}",
   "browserExtension.install.step.add": "Choose “Add to Chrome”",
   "browserExtension.install.step.addFirefox":
     "Choose “Add to Firefox”, then allow website access from the extension button",
@@ -243,7 +243,7 @@ export const botBrowserEn: { [K in keyof typeof botBrowserZh]: string } = {
     "The store page is open in {browser}. This changes to connected once the extension is added.",
   "browserExtension.install.success": "Your {browser} is connected",
   "browserExtension.install.successNote":
-    "Pi Bot will use it from now on. Change this in Settings › Browser.",
+    "meowDot will use it from now on. Change this in Settings › Browser.",
   "browserExtension.install.failed": "The extension hasn’t connected yet",
   "browserExtension.install.failedNote":
     "If you added it, check that its toolbar button says Connected, or open the store page again. This task continues in the Bot browser.",

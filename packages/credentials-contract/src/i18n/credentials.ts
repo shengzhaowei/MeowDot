@@ -78,7 +78,7 @@ export const credentialsZh = {
   "credentials.card.site": "网站",
   "credentials.card.account": "账号",
   "credentials.card.choose": "选择要用的账号",
-  "credentials.card.secretNote": "Pi Bot 直接把账号和密码填进网页，Bot 看不到密码。",
+  "credentials.card.secretNote": "meowDot 直接把账号和密码填进网页，Bot 看不到密码。",
   "credentials.card.multiNote": "这个网站存了多个账号，每次都由你来选。",
   "credentials.card.alwaysHint":
     "一直允许：这个 Bot 以后在 {site} 用已存账号登录不再询问，可以在它的资料面板「权限与连接」里撤销。",
@@ -179,7 +179,7 @@ export const credentialsEn: Record<keyof typeof credentialsZh, string> = {
   "credentials.card.account": "Account",
   "credentials.card.choose": "Choose the account to use",
   "credentials.card.secretNote":
-    "Pi Bot types the username and password into the page itself; the Bot never sees the password.",
+    "meowDot types the username and password into the page itself; the Bot never sees the password.",
   "credentials.card.multiNote":
     "Several accounts are saved for this site, so you choose each time.",
   "credentials.card.alwaysHint":

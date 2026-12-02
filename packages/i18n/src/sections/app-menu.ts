@@ -6,10 +6,10 @@ export const appMenuZh = {
   "appMenu.feedbackConfirm":
     "将打开 github.com/{repository} 的 Issue 草稿，包含上面的标题、描述、版本与系统。请先检查描述中没有私密信息。",
   "appMenu.feedbackOpened": "已在浏览器打开草稿，尚未发布。",
-  "nativeMenu.hide": "隐藏 Pi Bot",
+  "nativeMenu.hide": "隐藏 meowDot",
   "nativeMenu.hideOthers": "隐藏其他",
   "nativeMenu.showAll": "显示全部",
-  "nativeMenu.quit": "退出 Pi Bot",
+  "nativeMenu.quit": "退出 meowDot",
   "nativeMenu.edit": "编辑",
   "nativeMenu.undo": "撤销",
   "nativeMenu.redo": "重做",
@@ -35,8 +35,8 @@ export const appMenuZh = {
   "appMenu.avatarError":
     "图片无法处理或保存。请确认是有效且大小符合要求的 PNG、JPEG 或 WebP 后重试。",
   "appMenu.website": "官网",
-  "appMenu.productName": "Pi Bot",
-  "appMenu.about": "关于 Pi Bot",
+  "appMenu.productName": "meowDot",
+  "appMenu.about": "关于 meowDot",
   "appMenu.feedback": "问题反馈",
   "appMenu.updates": "检查更新",
   "appMenu.dependencies": "第三方依赖与许可 · {count}",
@@ -54,8 +54,8 @@ export const appMenuZh = {
   "appMenu.update.downloading": "正在下载 v{version}… {percent}%",
   "appMenu.update.downloaded": "新版本已下载，重启后完成更新",
   "appMenu.update.restartHint":
-    "「立即重启」会关闭 Pi Bot 和后台服务，安装后自动重新打开；选「稍后」则在下次退出 Pi Bot 时自动安装。",
-  "appMenu.update.installing": "正在关闭 Pi Bot 并安装更新…",
+    "「立即重启」会关闭 meowDot 和后台服务，安装后自动重新打开；选「稍后」则在下次退出 meowDot 时自动安装。",
+  "appMenu.update.installing": "正在关闭 meowDot 并安装更新…",
   "appMenu.update.error.network": "暂时无法检查更新，请检查网络后重试。",
   "appMenu.update.error.download": "新版本没有下载完成，请重试。",
   "appMenu.update.error.install": "暂时无法安装这个更新。可以重试，或前往官网下载安装。",
@@ -63,7 +63,7 @@ export const appMenuZh = {
   "appMenu.update.reason.mac_unsigned":
     "这个版本没有可用于应用内更新的签名，请前往官网下载新版本。",
   "appMenu.update.reason.mac_location":
-    "请先把 Pi Bot 移到「应用程序」文件夹，才能在应用内更新；也可以前往官网下载。",
+    "请先把 meowDot 移到「应用程序」文件夹，才能在应用内更新；也可以前往官网下载。",
   "appMenu.update.reason.linux_format": "只有 AppImage 版本能在应用内更新，请前往官网下载。",
   "appMenu.update.update": "更新",
   "appMenu.update.later": "稍后",
@@ -73,7 +73,7 @@ export const appMenuZh = {
   "appMenu.update.notes": "更新内容",
   "appMenu.currentVersion": "当前版本 v{version}",
   "appMenu.manualUpdates":
-    "Pi Bot 启动后和运行期间每隔几小时向 pibot.space 查询一次新版本，只读取版本信息，不发送任何身份或使用数据。下载和安装都要你确认。",
+    "meowDot 启动后和运行期间每隔几小时向 pibot.space 查询一次新版本，只读取版本信息，不发送任何身份或使用数据。下载和安装都要你确认。",
   "appMenu.download": "前往下载",
   "appMenu.diagnostics": "诊断",
   "appMenu.feedbackNote": "在浏览器里打开预填好的 Issue，发不发布由你在 GitHub 上决定。",
@@ -92,10 +92,10 @@ export const appMenuEn = {
   "appMenu.feedbackConfirm":
     "Open an issue draft at github.com/{repository} with the title, description, version and OS above. Check the description for private information first.",
   "appMenu.feedbackOpened": "Draft opened in your browser; it has not been published.",
-  "nativeMenu.hide": "Hide Pi Bot",
+  "nativeMenu.hide": "Hide meowDot",
   "nativeMenu.hideOthers": "Hide Others",
   "nativeMenu.showAll": "Show All",
-  "nativeMenu.quit": "Quit Pi Bot",
+  "nativeMenu.quit": "Quit meowDot",
   "nativeMenu.edit": "Edit",
   "nativeMenu.undo": "Undo",
   "nativeMenu.redo": "Redo",
@@ -122,8 +122,8 @@ export const appMenuEn = {
   "appMenu.avatarError":
     "Couldn’t process or save this image. Check that it is a valid PNG, JPEG or WebP within the size limit.",
   "appMenu.website": "Website",
-  "appMenu.productName": "Pi Bot",
-  "appMenu.about": "About Pi Bot",
+  "appMenu.productName": "meowDot",
+  "appMenu.about": "About meowDot",
   "appMenu.feedback": "Report a problem",
   "appMenu.updates": "Check for updates",
   "appMenu.dependencies": "Third-party dependencies and licenses · {count}",
@@ -142,8 +142,8 @@ export const appMenuEn = {
   "appMenu.update.downloading": "Downloading {version}… {percent}%",
   "appMenu.update.downloaded": "The new version is downloaded and finishes installing on restart",
   "appMenu.update.restartHint":
-    "Restart now closes Pi Bot and its background service, installs the update and reopens Pi Bot. Choose Later to install it the next time you quit Pi Bot.",
-  "appMenu.update.installing": "Closing Pi Bot to install the update…",
+    "Restart now closes meowDot and its background service, installs the update and reopens meowDot. Choose Later to install it the next time you quit meowDot.",
+  "appMenu.update.installing": "Closing meowDot to install the update…",
   "appMenu.update.error.network":
     "Couldn’t check for updates. Check your connection and try again.",
   "appMenu.update.error.download": "The new version didn’t finish downloading. Try again.",
@@ -154,7 +154,7 @@ export const appMenuEn = {
   "appMenu.update.reason.mac_unsigned":
     "This build isn’t signed for in-app updates. Download the new version from the website.",
   "appMenu.update.reason.mac_location":
-    "Move Pi Bot to the Applications folder to update it in the app, or download from the website.",
+    "Move meowDot to the Applications folder to update it in the app, or download from the website.",
   "appMenu.update.reason.linux_format":
     "Only the AppImage can update itself. Download the new version from the website.",
   "appMenu.update.update": "Update",
@@ -165,7 +165,7 @@ export const appMenuEn = {
   "appMenu.update.notes": "What's new",
   "appMenu.currentVersion": "Current version v{version}",
   "appMenu.manualUpdates":
-    "After it starts and every few hours while running, Pi Bot asks pibot.space for the latest version. Only version information is read; no identity or usage data is sent. Downloading and installing always wait for you.",
+    "After it starts and every few hours while running, meowDot asks pibot.space for the latest version. Only version information is read; no identity or usage data is sent. Downloading and installing always wait for you.",
   "appMenu.download": "Open download",
   "appMenu.diagnostics": "Diagnostics",
   "appMenu.feedbackNote":

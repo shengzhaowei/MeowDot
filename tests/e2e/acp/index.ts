@@ -41,7 +41,7 @@ const llm = await startFakeLlm({
 const child = spawn(
   process.execPath,
   [
-    "apps/cli/bin/pibot.mjs",
+    "apps/cli/bin/meow.mjs",
     "acp",
     "--data",
     dataDir,

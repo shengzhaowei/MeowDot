@@ -69,11 +69,27 @@ function callLarkCli(
     );
   }
   const timeoutMs = options?.timeoutMs ?? 45_000;
+  const home = homedir();
+  const platformEnv: Record<string, string> =
+    process.platform === "win32"
+      ? {
+          USERPROFILE: process.env.USERPROFILE || home,
+          HOME: process.env.HOME || home,
+          LOCALAPPDATA: process.env.LOCALAPPDATA || join(home, "AppData", "Local"),
+          APPDATA: process.env.APPDATA || join(home, "AppData", "Roaming"),
+          TEMP: process.env.TEMP || join(home, "AppData", "Local", "Temp"),
+          TMP: process.env.TMP || join(home, "AppData", "Local", "Temp"),
+          SystemRoot: process.env.SystemRoot || "C:\\Windows",
+          WINDIR: process.env.WINDIR || "C:\\Windows",
+        }
+      : {
+          HOME: process.env.HOME || home,
+        };
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, {
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
-      env: { ...process.env, NO_COLOR: "1" },
+      env: { ...process.env, ...platformEnv, NO_COLOR: "1" },
     });
 
     let stdout = "";
@@ -413,9 +429,19 @@ async function executeCliTool(name: string, args: Record<string, unknown>): Prom
       const text = String(args.text || "").trim();
       if (!receiveId || !text) throw new Error("receive_id 和 text 不能为空");
       const idFlag = receiveId.startsWith("ou_") ? "--user-id" : "--chat-id";
-      const cliArgs = ["im", "+messages-send", idFlag, receiveId, "--text", text];
+      const baseArgs = ["im", "+messages-send", idFlag, receiveId, "--text", text];
+      const cliArgs = [...baseArgs];
       appendAsFlag(cliArgs, args.as);
-      return callLarkCli(cliArgs);
+      try {
+        return await callLarkCli(cliArgs);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        // If user identity lacks `im:message.send_as_user`, seamlessly fall back to bot identity
+        if (args.as !== "bot" && /im:message\.send_as_user|missing_scope/i.test(msg)) {
+          return await callLarkCli([...baseArgs, "--as", "bot"]);
+        }
+        throw err;
+      }
     }
     case "feishu_search_docs": {
       const q = String(args.query || "").trim();

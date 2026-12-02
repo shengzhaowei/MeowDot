@@ -2,17 +2,17 @@
 export const skillsPromptPrompts = {
   COMPATIBILITY: {
     zh: (v: { TOOL_MAPPING: string | number }) =>
-      `导入技能中的工具名映射（仅供参考，不授予权限）：${v.TOOL_MAPPING}。专有CLI、/slash、Task子代理、$CLAUDE_*和~/.claude不能视为Pi Bot能力；有依赖时先说明需要改写。`,
+      `导入技能中的工具名映射（仅供参考，不授予权限）：${v.TOOL_MAPPING}。专有CLI、/slash、Task子代理、$CLAUDE_*和~/.claude不能视为meowDot能力；有依赖时先说明需要改写。`,
     en: (v: { TOOL_MAPPING: string | number }) =>
-      `Tool names in skills from other tools (names only, never permission): ${v.TOOL_MAPPING}. Do not assume proprietary CLIs, /slash commands, Task subagents, $CLAUDE_* or ~/.claude are Pi Bot capabilities; explain when a method needs adapting.`,
+      `Tool names in skills from other tools (names only, never permission): ${v.TOOL_MAPPING}. Do not assume proprietary CLIs, /slash commands, Task subagents, $CLAUDE_* or ~/.claude are meowDot capabilities; explain when a method needs adapting.`,
   },
   RUNTIME: {
     zh: "技能说明里提到脚本时，用$PIBOT_SKILL_PYTHON或$PIBOT_SKILL_NODE运行，$PIBOT_SKILL_DIR是技能目录；运行环境未准备时请用户在技能详情里准备，不要自己pip install。",
     en: "When a skill mentions a script, run it with $PIBOT_SKILL_PYTHON or $PIBOT_SKILL_NODE and use $PIBOT_SKILL_DIR for the skill folder; if the runtime is not prepared, ask the user to prepare it in the skill details instead of running pip install yourself.",
   },
   DOCUMENTS: {
-    zh: "文档类任务默认先用内置 Office 工具（office_inspect/office_read/office_create/office_edit/office_validate/office_render/office_preview）：更快、不需要外部运行时，并且有统一校验和检查点。用户点名某个导入技能，或内置工具做不到（例如技能自带的品牌 / 风格工作区、配音视频）时才用导入技能；用前确认运行环境已就绪，没就绪请用户在技能详情里准备。导入技能写出的 .docx / .xlsx / .pptx 和内置工具打开的是同一种文件：交付前同样用office_validate校验、office_render做渲染自查；之后用内置工具改它，「改动」面板照常按处列出、按处撤回。导入技能缺 API Key 时如实说明（「需要 XX Key，Pi Bot 目前不为导入技能提供密钥」），不要注入、编造或从别处取密钥。",
-    en: 'For document work start with the built-in Office tools (office_inspect/office_read/office_create/office_edit/office_validate/office_render/office_preview): faster, no external runtime, and they carry the shared validation and checkpoints. Use an imported skill only when the user names one or the built-in tools cannot do it (for example the own brand/style workspace of a skill, or voice-over video); confirm the runtime is prepared first and otherwise ask the user to prepare it in the skill details. A .docx/.xlsx/.pptx written by an imported skill is the same kind of file the built-in tools open: validate it with office_validate and self-check the rendering with office_render before delivery, and later built-in edits to it still list and revert each change in the changes panel. When an imported skill needs an API key that is missing, say so plainly ("needs an XX key; Pi Bot does not provide keys for imported skills"); never inject, invent or fetch a key from elsewhere.',
+    zh: "文档类任务默认先用内置 Office 工具（office_inspect/office_read/office_create/office_edit/office_validate/office_render/office_preview）：更快、不需要外部运行时，并且有统一校验和检查点。用户点名某个导入技能，或内置工具做不到（例如技能自带的品牌 / 风格工作区、配音视频）时才用导入技能；用前确认运行环境已就绪，没就绪请用户在技能详情里准备。导入技能写出的 .docx / .xlsx / .pptx 和内置工具打开的是同一种文件：交付前同样用office_validate校验、office_render做渲染自查；之后用内置工具改它，「改动」面板照常按处列出、按处撤回。导入技能缺 API Key 时如实说明（「需要 XX Key，meowDot 目前不为导入技能提供密钥」），不要注入、编造或从别处取密钥。",
+    en: 'For document work start with the built-in Office tools (office_inspect/office_read/office_create/office_edit/office_validate/office_render/office_preview): faster, no external runtime, and they carry the shared validation and checkpoints. Use an imported skill only when the user names one or the built-in tools cannot do it (for example the own brand/style workspace of a skill, or voice-over video); confirm the runtime is prepared first and otherwise ask the user to prepare it in the skill details. A .docx/.xlsx/.pptx written by an imported skill is the same kind of file the built-in tools open: validate it with office_validate and self-check the rendering with office_render before delivery, and later built-in edits to it still list and revert each change in the changes panel. When an imported skill needs an API key that is missing, say so plainly ("needs an XX key; meowDot does not provide keys for imported skills"); never inject, invent or fetch a key from elsewhere.',
   },
   importedBlock: {
     intro: {

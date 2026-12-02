@@ -2,7 +2,7 @@
 // table stays one lookup; the page adds only strings it actually renders.
 export const knowledgeZh = {
   "knowledge.category": "知识库",
-  "knowledge.empty": "Pi Bot 可以连接 Obsidian 笔记库和 Notion，让 Bot 查你的笔记并注明出处。",
+  "knowledge.empty": "meowDot 可以连接 Obsidian 笔记库和 Notion，让 Bot 查你的笔记并注明出处。",
   "knowledge.emptyTitle": "还没有知识库",
   "knowledge.added": "已添加",
   "knowledge.addTitle": "添加知识库",
@@ -32,7 +32,7 @@ export const knowledgeZh = {
   "knowledge.picking": "请在窗口里选择库所在的文件夹…",
   "knowledge.origin": "来源",
   "knowledge.notionNote":
-    "会打开浏览器让你登录 Notion。能读到哪些页面，由你在 Notion 里授权给 Pi Bot 的范围决定；查询这个知识源的，只有下面分到的 Bot。",
+    "会打开浏览器让你登录 Notion。能读到哪些页面，由你在 Notion 里授权给 meowDot 的范围决定；查询这个知识源的，只有下面分到的 Bot。",
   "knowledge.notionConnect": "登录 Notion",
   "knowledge.removed": "已断开「{name}」",
   "knowledge.kind.obsidian": "Obsidian 库",
@@ -45,7 +45,7 @@ export const knowledgeZh = {
   "knowledge.removeNote": "只删除这条记录，不会改动你的笔记或 Notion 页面。",
   "knowledge.removeConfirm": "断开「{name}」？",
   "knowledge.readOnlyNote": "Bot 只读这里的内容，不会修改笔记。",
-  "knowledge.error.picker_unavailable": "现在打不开选择文件夹的窗口，请打开 Pi Bot 窗口后再试。",
+  "knowledge.error.picker_unavailable": "现在打不开选择文件夹的窗口，请打开 meowDot 窗口后再试。",
   "knowledge.error.busy": "正在处理上一个知识库，请稍候再试。",
   "knowledge.error.vault_not_detected":
     "这个库不在这台电脑的 Obsidian 列表里了，请重新查找或直接选文件夹。",
@@ -77,7 +77,7 @@ export const knowledgeZh = {
 export const knowledgeEn = {
   "knowledge.category": "Knowledge",
   "knowledge.empty":
-    "Pi Bot can connect an Obsidian vault and Notion, so Bots can search your notes and say where each answer came from.",
+    "meowDot can connect an Obsidian vault and Notion, so Bots can search your notes and say where each answer came from.",
   "knowledge.emptyTitle": "No knowledge sources yet",
   "knowledge.added": "Added",
   "knowledge.addTitle": "Add a knowledge source",
@@ -110,7 +110,7 @@ export const knowledgeEn = {
   "knowledge.picking": "Choose the vault's folder in the dialog…",
   "knowledge.origin": "Source",
   "knowledge.notionNote":
-    "Opens your browser to sign in to Notion. Which pages can be read follows what you grant Pi Bot in Notion; only the Bots assigned below can query this source.",
+    "Opens your browser to sign in to Notion. Which pages can be read follows what you grant meowDot in Notion; only the Bots assigned below can query this source.",
   "knowledge.notionConnect": "Sign in to Notion",
   "knowledge.removed": "Disconnected “{name}”",
   "knowledge.kind.obsidian": "Obsidian vault",
@@ -125,7 +125,7 @@ export const knowledgeEn = {
   "knowledge.removeConfirm": "Disconnect “{name}”?",
   "knowledge.readOnlyNote": "Bots read from here and never change your notes.",
   "knowledge.error.picker_unavailable":
-    "The folder dialog is not available right now. Open the Pi Bot window and try again.",
+    "The folder dialog is not available right now. Open the meowDot window and try again.",
   "knowledge.error.busy": "Another knowledge source is still being handled; try again in a moment.",
   "knowledge.error.vault_not_detected":
     "That vault is not in this computer's Obsidian list any more. Search again or pick the folder instead.",
@@ -135,7 +135,7 @@ export const knowledgeEn = {
   "knowledge.error.vault_changed": "The knowledge source folder changed. Choose it again.",
   "knowledge.error.vault_invalid": "That location is not a valid local folder. Choose it again.",
   "knowledge.error.vault_unreadable":
-    "Pi Bot does not have permission to read that folder. Check the system file access settings and try again.",
+    "meowDot does not have permission to read that folder. Check the system file access settings and try again.",
   "knowledge.error.source_missing":
     "That knowledge source no longer exists; the list was refreshed.",
   "knowledge.error.connector_missing":

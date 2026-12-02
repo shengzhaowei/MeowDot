@@ -39,7 +39,7 @@ const CHILD_NODE_ENTRIES = [
   "plugin-contacts-server",
   ...(includeLocalGmail ? ["plugin-gmail-server"] : []),
   "linux-sandbox-check",
-  "pibot-mcp-bridge",
+  "meow-mcp-bridge",
 ];
 
 const mainCjsShim = `

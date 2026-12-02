@@ -4,7 +4,7 @@ import type { providersZh } from "./zh.ts";
 export const providersEn: { [K in keyof typeof providersZh]: string } = {
   "models.magpie.name": "Magpie (local gateway)",
   "models.magpie.discoveryTitle": "Magpie detected",
-  "models.magpie.discoveryNote": "Local gateway · {version} · Add its models to Pi Bot.",
+  "models.magpie.discoveryNote": "Local gateway · {version} · Add its models to meowDot.",
   "models.magpie.addAction": "Add",
   "models.magpie.notNow": "Not now",
   "models.magpie.welcomeTitle": "Use Magpie's models",
@@ -77,18 +77,18 @@ export const providersEn: { [K in keyof typeof providersZh]: string } = {
   "chatgpt.codex.intro":
     'Also runs on your ChatGPT plan, but signs in as the Codex command-line tool. Works with any account that can use ChatGPT on the web. Try "ChatGPT plan" above first; use this one if it says your account isn\'t eligible.',
   "chatgpt.codex.firstUse":
-    "You sign in on OpenAI's page, but Pi Bot signs in as the Codex command-line tool. This isn't OpenAI's route for third-party apps, and OpenAI may restrict it later. Afterwards, conversations of Bots that use it go straight to OpenAI and count toward your ChatGPT plan's usage; no other server is involved. Sign-in tokens are stored encrypted on this computer only, and you can disconnect at any time.",
+    "You sign in on OpenAI's page, but meowDot signs in as the Codex command-line tool. This isn't OpenAI's route for third-party apps, and OpenAI may restrict it later. Afterwards, conversations of Bots that use it go straight to OpenAI and count toward your ChatGPT plan's usage; no other server is involved. Sign-in tokens are stored encrypted on this computer only, and you can disconnect at any time.",
   "chatgpt.openSource": "Available in the open-source release",
   "chatgpt.openSourceNote":
-    "This build cannot sign in with a ChatGPT plan yet; it comes with Pi Bot's open-source release. You can use an OpenAI API key now.",
+    "This build cannot sign in with a ChatGPT plan yet; it comes with meowDot's open-source release. You can use an OpenAI API key now.",
   "chatgpt.firstUse.title": "You're using your ChatGPT plan",
   "chatgpt.firstUse.body":
-    "You sign in on OpenAI's page. Afterwards, conversations of Bots that use this plan go straight to OpenAI and count toward your ChatGPT plan's usage; no other server is involved. Sign-in tokens are stored encrypted on this computer only. You can set a usage limit for Pi Bot in ChatGPT settings or disconnect at any time.",
+    "You sign in on OpenAI's page. Afterwards, conversations of Bots that use this plan go straight to OpenAI and count toward your ChatGPT plan's usage; no other server is involved. Sign-in tokens are stored encrypted on this computer only. You can set a usage limit for meowDot in ChatGPT settings or disconnect at any time.",
   "chatgpt.firstUse.confirm": "Got it, continue",
   "chatgpt.browser": "Finish signing in in your browser.",
-  "chatgpt.manual": "Browser says \"can't be reached\", or didn't return to Pi Bot?",
+  "chatgpt.manual": "Browser says \"can't be reached\", or didn't return to meowDot?",
   "chatgpt.manualHint":
-    "After you sign in, the browser opens an address starting with http://127.0.0.1. If that page doesn't load (for example Pi Bot runs in a virtual machine or a remote desktop and the link opened in another computer's browser), copy the full address from the browser's address bar and paste it here.",
+    "After you sign in, the browser opens an address starting with http://127.0.0.1. If that page doesn't load (for example meowDot runs in a virtual machine or a remote desktop and the link opened in another computer's browser), copy the full address from the browser's address bar and paste it here.",
   "chatgpt.manualField": "Full address from the browser's address bar",
   "chatgpt.manualSubmit": "Finish sign-in",
   "chatgpt.signedIn": "Signed in as {account}",

@@ -10,7 +10,7 @@ import {
   type PiDispatchStatus,
   piManagerTools,
 } from "@pibot/teams-contract";
-import { type OpenDispatch, PiDispatchesRepo } from "../../store/pi-dispatches.ts";
+import { type OpenDispatch, PiDispatchesRepo } from "../../store/meow-dispatches.ts";
 import { managerFailure } from "./errors.ts";
 import { findBot, findGroup, type Language, oneLine, say } from "./lookup.ts";
 

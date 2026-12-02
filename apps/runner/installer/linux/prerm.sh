@@ -18,7 +18,7 @@ stop_for() {
   # 只有运行中的用户管理器才有这个套接字；没有就没有可停的单元。
   [ -S "$runtime/systemd/private" ] || return 0
   if [ "$uid" = "$self" ]; then
-    XDG_RUNTIME_DIR="$runtime" systemctl --user disable --now pibot-runner.service >/dev/null 2>&1
+    XDG_RUNTIME_DIR="$runtime" systemctl --user disable --now meow-runner.service >/dev/null 2>&1
     return 0
   fi
   name=$(getent passwd "$uid" | cut -d: -f1)
@@ -26,10 +26,10 @@ stop_for() {
   # 用户管理器从 XDG_RUNTIME_DIR 找总线，runuser / sudo 都不带它；失败不算卸载失败。
   if command -v runuser >/dev/null 2>&1; then
     runuser -u "$name" -- env XDG_RUNTIME_DIR="$runtime" \
-      systemctl --user disable --now pibot-runner.service >/dev/null 2>&1
+      systemctl --user disable --now meow-runner.service >/dev/null 2>&1
   elif command -v sudo >/dev/null 2>&1; then
     sudo -u "$name" env XDG_RUNTIME_DIR="$runtime" \
-      systemctl --user disable --now pibot-runner.service >/dev/null 2>&1
+      systemctl --user disable --now meow-runner.service >/dev/null 2>&1
   fi
   return 0
 }

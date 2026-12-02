@@ -8,7 +8,7 @@
 pnpm pibot mcp --data <独占数据目录>
 ```
 
-只在显式运行命令时提供本机 stdio MCP 服务，不监听网络端口。MCP 客户端应直接启动 `node apps/cli/bin/pibot.mjs mcp --data <目录>`，不要用会在 stdout 输出自身提示的包装脚本。stdout 只承载 JSON-RPC；诊断写 stderr。
+只在显式运行命令时提供本机 stdio MCP 服务，不监听网络端口。MCP 客户端应直接启动 `node apps/cli/bin/meow.mjs mcp --data <目录>`，不要用会在 stdout 输出自身提示的包装脚本。stdout 只承载 JSON-RPC；诊断写 stderr。
 
 可复用无头模式的 `--base-url <http(s)地址> --model <模型ID> [--api <接口格式>]` 配置开发端点；端点密钥只认环境变量 `PIBOT_API_KEY`，不接受命令行密钥。`--context-window <token数>` 登记该模型的上下文窗口，默认128000，范围4096–4000000，只能和 `--base-url` 一起用；填得比模型真实窗口小会过早压缩上下文。`--timeout <秒>` 控制工具工作期限，默认600秒，最多3600秒。首次加载源码也算在工具期限内。
 
@@ -31,7 +31,7 @@ pnpm pibot mcp --data <独占数据目录>
 
 ## ACP 接入正在运行的桌面应用
 
-编辑器可运行 `node apps/cli/bin/pibot.mjs acp`，或打包后的 `"/Applications/Pi Bot.app/Contents/MacOS/Pi Bot" --acp`（Linux 同理）。stdout 只传 ACP JSON 帧，接入不会启动 GUI、大脑或另一个数据库写者；执行和审批仍由桌面 Bot 的本机权限负责。initialize 的 clientInfo 可省略或为 null，此时使用 ACP editor / unknown 作为显示信息；显式提供时 name/version 仍严格校验，额外 title 会保留在原始协议帧中。显示信息不代替构建身份校验。
+编辑器可运行 `node apps/cli/bin/meow.mjs acp`，或打包后的 `"/Applications/Pi Bot.app/Contents/MacOS/Pi Bot" --acp`（Linux 同理）。stdout 只传 ACP JSON 帧，接入不会启动 GUI、大脑或另一个数据库写者；执行和审批仍由桌面 Bot 的本机权限负责。initialize 的 clientInfo 可省略或为 null，此时使用 ACP editor / unknown 作为显示信息；显式提供时 name/version 仍严格校验，额外 title 会保留在原始协议帧中。显示信息不代替构建身份校验。
 
 源码 CLI 要先构建同一 checkout 的 desktop，使用它的 version 与 startup-bundle.sha256 校验 owner；没有产物或版本不符返回 `version_mismatch`，不能从 owner 自填身份。未运行返回 `app_not_running`，第二个编辑器返回 `acp_busy`，描述文件权限/属主不符返回 `descriptor_insecure`；应用退出返回 `app_quit`。接入目录按平台默认正式桌面数据路径解析，可用 PIBOT_DATA_DIR 显式覆盖。stdin EOF、SIGINT、SIGTERM 会请求 owner 清理并等待排空回执；不宣称超时就是已清理。macOS 支持，Linux 未实机验证，Windows 明确 `attach_unsupported_platform`。
 

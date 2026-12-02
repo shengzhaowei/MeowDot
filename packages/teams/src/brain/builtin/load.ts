@@ -48,8 +48,15 @@ export interface BuiltinContent {
   issues: string[];
 }
 
-const SUFFIX = ".pibot";
+const SUFFIXES = [".meow", ".pibot"] as const;
 const MAX_PACKS = 200;
+
+function stripPackSuffix(name: string): string | null {
+  for (const suffix of SUFFIXES) {
+    if (name.endsWith(suffix)) return name.slice(0, -suffix.length);
+  }
+  return null;
+}
 
 async function names(folder: string): Promise<string[]> {
   try {
@@ -195,14 +202,14 @@ export async function loadBuiltin(
     const folder = join(dir, `${kind}s`);
     const selected = (await names(folder))
       .slice(0, MAX_PACKS)
-      .filter((name) => name.endsWith(SUFFIX));
+      .filter((name) => stripPackSuffix(name) !== null);
     // A synthetic cold startup spent ~824 ms in the catalog. Overlap bounded resource I/O,
     // retaining name order and the complete bilingual parse before publishing the method port.
     for (let offset = 0; offset < selected.length; offset += 4) {
       const batch = selected.slice(offset, offset + 4);
       const loaded = await Promise.allSettled(
         batch.map((name) =>
-          readPack(join(folder, name), name.slice(0, -SUFFIX.length), kind, cache),
+          readPack(join(folder, name), stripPackSuffix(name) ?? name, kind, cache),
         ),
       );
       for (const [index, result] of loaded.entries()) {

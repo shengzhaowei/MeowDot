@@ -79,7 +79,7 @@ export const policyExplanationZh = {
   "policy.reason.outside_workplace_write_denied": "不能写入工作文件夹之外",
   "policy.reason.outside_workplace_write": "要写工作文件夹之外的路径，只能允许这一次",
   "policy.reason.protected_path":
-    "根目录、主目录本身、系统目录、Pi Bot 数据目录和凭据位置始终不能写",
+    "根目录、主目录本身、系统目录、meowDot 数据目录和凭据位置始终不能写",
   "policy.reason.outside_workplace_send_denied": "附件不在当前可读取的工作范围内",
   "policy.reason.readonly_workplace": "只读参考文件夹不能写入",
   "policy.reason.workspace_readonly": "原保存位置不再允许写入",
@@ -130,7 +130,7 @@ export const policyExplanationZh = {
   "policy.reason.runner_command_protection_unavailable":
     "无法读取远端设备的命令保护信息，请确认连接并更新 runner 后重试",
   "policy.reason.acp_editor_terminal_unisolated":
-    "命令由编辑器终端直接执行，Pi Bot 无法证明其系统隔离，需要单独确认",
+    "命令由编辑器终端直接执行，meowDot 无法证明其系统隔离，需要单独确认",
   "policy.reason.isolation_unavailable": "系统隔离不可用，不能执行命令",
   "policy.reason.grant_matched": "命中了当前有效的已记住授权",
   "policy.reason.grant_not_matched": "没有匹配的已记住授权",
@@ -383,7 +383,7 @@ export const policyExplanationEn: Record<keyof typeof policyExplanationZh, strin
   "policy.reason.outside_workplace_write":
     "This writes outside the working folders and can only be allowed once",
   "policy.reason.protected_path":
-    "The filesystem root, the home folder itself, system folders, Pi Bot data and credential stores can never be written",
+    "The filesystem root, the home folder itself, system folders, meowDot data and credential stores can never be written",
   "policy.reason.outside_workplace_send_denied":
     "The attachment is outside the readable working folders",
   "policy.reason.readonly_workplace": "Reference folders are read-only",
@@ -448,7 +448,7 @@ export const policyExplanationEn: Record<keyof typeof policyExplanationZh, strin
   "policy.reason.runner_command_protection_unavailable":
     "Command protection information is unavailable; check the connection and update the runner before retrying",
   "policy.reason.acp_editor_terminal_unisolated":
-    "The command runs directly in the editor terminal; Pi Bot cannot verify its system isolation, so separate consent is required",
+    "The command runs directly in the editor terminal; meowDot cannot verify its system isolation, so separate consent is required",
   "policy.reason.isolation_unavailable": "Command isolation is unavailable; execution is refused",
   "policy.reason.grant_matched": "A valid remembered permission matches",
   "policy.reason.grant_not_matched": "No remembered permission matches",

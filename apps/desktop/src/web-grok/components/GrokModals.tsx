@@ -112,8 +112,22 @@ export function GrokSettingsModal({
         models: [{ id: customModelId.trim(), name: customModelId.trim() }],
       });
       await peer.call("settings.set", {
-        defaultModel: { provider: id, id: customModelId.trim() },
+        defaultModel: { provider: id, id: customModelId.trim(), thinkingLevel: "off" },
       });
+      // Also bind any existing bots that have no model configured yet
+      const allBots = await peer.call("bots.list", {}).catch(() => []);
+      for (const b of allBots) {
+        if (!b.modelProvider || !b.modelId) {
+          await peer
+            .call("bots.update", {
+              botId: b.id,
+              modelProvider: id,
+              modelId: customModelId.trim(),
+              thinkingLevel: "off",
+            })
+            .catch(() => undefined);
+        }
+      }
       setCustomApiKey("");
       await load();
       onChanged();
@@ -130,7 +144,7 @@ export function GrokSettingsModal({
     if (!peer || !combined) return;
     const [provider, id] = combined.split("::");
     if (!provider || !id) return;
-    await peer.call("settings.set", { defaultModel: { provider, id } });
+    await peer.call("settings.set", { defaultModel: { provider, id, thinkingLevel: "off" } });
     onChanged();
     setNotice("默认模型已切换");
   };
@@ -714,22 +728,36 @@ export function GrokOpsModal({
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <ShieldIcon size={15} style={{ color: "var(--gb-amber)" }} />
-                    <strong>{ap.localized?.zh.title || ap.title}</strong>
+                    <strong>{ap.localized?.zh?.title || ap.title}</strong>
                   </div>
+                  {ap.draft && (
+                    <div style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                      {ap.draft.connectorName} ·{" "}
+                      <code style={{ fontFamily: "ui-monospace, monospace" }}>{ap.draft.tool}</code>
+                    </div>
+                  )}
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                     <button
                       type="button"
                       className="gb-pill-btn"
-                      onClick={() => void onResolveApproval(ap.id, "deny", false)}
+                      onClick={() => {
+                        void onResolveApproval(ap.id, "deny", false).catch((err) =>
+                          window.alert(err instanceof Error ? err.message : "操作失败"),
+                        );
+                      }}
                     >
-                      拒绝
+                      {ap.draft ? "放弃发送" : "拒绝"}
                     </button>
                     <button
                       type="button"
                       className="gb-pill-btn gb-pill-btn-dark"
-                      onClick={() => void onResolveApproval(ap.id, "allow", false)}
+                      onClick={() => {
+                        void onResolveApproval(ap.id, "allow", false).catch((err) =>
+                          window.alert(err instanceof Error ? err.message : "操作失败"),
+                        );
+                      }}
                     >
-                      允许一次
+                      {ap.draft ? "确认发送" : "允许一次"}
                     </button>
                   </div>
                 </div>

@@ -8,7 +8,7 @@ export const groupWorkflowBriefPrompts = {
     "上次因一次读入太多内容而停止；大文件先搜索，只读需要的片段。 / The last run stopped because it read too much at once; search large files first and read only the parts you need.",
   summary: {
     files:
-      "上次被暂停停下的运行改过这些文件（Pi Bot 的记录，路径相对于你的工作文件夹）： / Files the stopped run changed (Pi Bot's records; paths relative to your working folder):",
+      "上次被暂停停下的运行改过这些文件（meowDot 的记录，路径相对于你的工作文件夹）： / Files the stopped run changed (meowDot's records; paths relative to your working folder):",
     filesLost:
       "上次被暂停停下的运行在自己工作区里改过这些文件，这些改动没有保留（路径相对于你的工作文件夹）： / Files the stopped run had changed in its own workspace; those changes were not kept (paths relative to your working folder):",
     commands:

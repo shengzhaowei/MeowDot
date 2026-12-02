@@ -104,7 +104,7 @@ export const routinesEn = {
   "routines.bot": "Assigned Bot",
   "routines.noBots": "No available Bots. Create or restore a Bot first.",
   "routines.agentExecutor":
-    "An external agent runs this routine with its own program and account; the cost is billed to that account, not Pi Bot's cost budget. When it asks for your confirmation, the routine waits and notifies you.",
+    "An external agent runs this routine with its own program and account; the cost is billed to that account, not meowDot's cost budget. When it asks for your confirmation, the routine waits and notifies you.",
   "routines.instructions": "Instructions for each run",
   "routines.triggers": "Triggers",
   "routines.cron": "Schedule",
@@ -309,7 +309,7 @@ export const routinesEn = {
   "routines.deleted": "Routine deleted",
   "routines.leave": "Discard unsaved changes?",
   "routines.footer":
-    "Closing the window keeps tasks running; the “After you quit Pi Bot” option in Settings › Routines determines what happens after quitting. You can also propose a task in chat and confirm it.",
+    "Closing the window keeps tasks running; the “After you quit meowDot” option in Settings › Routines determines what happens after quitting. You can also propose a task in chat and confirm it.",
   "routines.footerStop":
     "Closing the window keeps tasks running; quitting stops them. You can also propose a task in chat and confirm it.",
   "routines.footerContinue":

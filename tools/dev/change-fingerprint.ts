@@ -2,7 +2,7 @@
 // editing after its check was still handed to review with that old pass (its type errors,
 // formatting and boundary breaks only failed verify). The check now records a fingerprint of the
 // worktree it passed; pibot-dev recomputes it before marking a task 待审 and reruns the check when
-// the work moved on. Shared by tools/dev/check-changed.ts and tools/pibot-dev so both sides mean
+// the work moved on. Shared by tools/dev/check-changed.ts and tools/meow-dev so both sides mean
 // exactly the same content — two implementations would drift and void checks for no reason.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";

@@ -1,5 +1,5 @@
 import type { ModelInfo } from "@pibot/protocol-base";
-import { piPrompts } from "./prompts/pi.ts";
+import { meowPrompts as piPrompts } from "./prompts/meow.ts";
 
 export const piPersonas = {
   zh: piPrompts.piPersonas.zh,
@@ -20,7 +20,7 @@ export function piSystemPrompt(
   model: ModelInfo,
   providerName: string,
   persona: string = piPersonas[language],
-  botName = "Pi",
+  botName = "meowDot",
   capabilities = "",
 ): string {
   const provider = runtimeLabel(providerName, 80);

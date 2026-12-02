@@ -4,11 +4,11 @@ import type { LocalToolPorts } from "../core/types.ts";
 import { loadPiSdk } from "../runtime/pi-sdk.ts";
 import type { SessionAdditions } from "../session/session-additions.ts";
 import type { CompactionState } from "./compaction.ts";
-import { activityExtension } from "./pibot-activity.ts";
-import { isConnectorTool, pibotAppsExtension } from "./pibot-apps.ts";
-import { pibotCapabilitiesExtension } from "./pibot-capabilities.ts";
-import { policyExtension } from "./pibot-policy.ts";
-import { toolsExtension } from "./pibot-tools.ts";
+import { activityExtension } from "./meow-activity.ts";
+import { isConnectorTool, pibotAppsExtension } from "./meow-apps.ts";
+import { pibotCapabilitiesExtension } from "./meow-capabilities.ts";
+import { policyExtension } from "./meow-policy.ts";
+import { toolsExtension } from "./meow-tools.ts";
 import type { PromptState } from "./prompt-context.ts";
 import { ToolLoadout } from "./tool-loadout.ts";
 
