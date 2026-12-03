@@ -6,6 +6,8 @@ import type {
   ExecutionMode,
   Group,
   Message,
+  Routine,
+  ToolCallRecord,
 } from "@pibot/protocol";
 import {
   type ClipboardEvent,
@@ -19,11 +21,11 @@ import {
 } from "react";
 import type { GrokPeer } from "../rpc-client.tsx";
 import { BlobAvatar } from "./BlobAvatar.tsx";
+import { GrokMarkdown, MessageAttachmentsStrip } from "./DeliverableRenderer.tsx";
 import {
   ArrowUpIcon,
   CheckIcon,
   FolderIcon,
-  GlobeIcon,
   MenuIcon,
   PlusIcon,
   ShieldIcon,
@@ -38,15 +40,59 @@ interface GrokChatStageProps {
   selected: SelectedConversation | null;
   bots: Bot[];
   groups: Group[];
+  routines: Routine[];
   approvals: Approval[];
   draftId?: string;
+  topicId?: string;
   onOpenMobileSidebar(): void;
   onOpenBotDetails(): void;
   onOpenSettings(): void;
+  onOpenConnectApps(): void;
   onOpenApprovals(): void;
   onNewTopic(): void;
-  onResolveApproval(id: string, decision: "allow" | "deny", remember: boolean): Promise<void>;
+  onResolveApproval(
+    id: string,
+    decision: "allow" | "deny",
+    remember: boolean,
+    editedContent?: string,
+  ): Promise<void>;
+  onRunRoutine(id: string): Promise<void>;
+  onToggleRoutine(id: string, enabled: boolean): Promise<void>;
   onPreviewUpdate(key: string, text: string): void;
+}
+
+function cleanPreviewText(raw: string): string {
+  const withoutCode = raw.replace(/```[\s\S]*?```/g, "[结构化结果]").replace(/\s+/g, " ").trim();
+  return withoutCode.slice(0, 60);
+}
+
+function describeRoutineSchedule(routine: Routine): string {
+  const trig = routine.triggers[0]?.config;
+  if (!trig) return "手动触发";
+  if (trig.kind === "cron") {
+    const parts = trig.expr.trim().split(/\s+/);
+    if (parts.length === 5) {
+      const [min, hour, dom, mon, dow] = parts;
+      const hh = (hour || "0").padStart(2, "0");
+      const mm = (min || "0").padStart(2, "0");
+      if (dom === "*" && mon === "*" && dow === "*" && /^\d+$/.test(hour || "") && /^\d+$/.test(min || "")) {
+        return `每日 ${hh}:${mm}`;
+      }
+      if (dom === "*" && mon === "*" && dow === "1-5" && /^\d+$/.test(hour || "") && /^\d+$/.test(min || "")) {
+        return `工作日 ${hh}:${mm}`;
+      }
+      if (dom === "*" && mon === "*" && dow === "5" && /^\d+$/.test(hour || "") && /^\d+$/.test(min || "")) {
+        return `每周五 ${hh}:${mm}`;
+      }
+      if (hour === "*" && dom === "*" && mon === "*" && dow === "*") {
+        return `每小时第 ${min} 分`;
+      }
+    }
+    return `Cron: ${trig.expr}`;
+  }
+  if (trig.kind === "once") return "单次定时";
+  if (trig.kind === "folder") return "文件夹触发";
+  return trig.kind;
 }
 
 function formatTimeSeparator(iso: string): string {
@@ -64,91 +110,6 @@ function formatTimeSeparator(iso: string): string {
   return `${date.getMonth() + 1}月${date.getDate()}日 ${hhmm}`;
 }
 
-function renderInlineRichText(text: string): ReactNode[] {
-  const nodes: ReactNode[] = [];
-  const tokenRe =
-    /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((https?:\/\/[^)]+)\)|https?:\/\/[^\s)<>]+|\blocalhost(?::\d+)?\/[^\s，。！？,)]*)/g;
-  let last = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = tokenRe.exec(text)) !== null) {
-    if (match.index > last) nodes.push(text.slice(last, match.index));
-    const tok = match[0];
-    if (tok.startsWith("**") && tok.endsWith("**")) {
-      nodes.push(<strong key={key++}>{tok.slice(2, -2)}</strong>);
-    } else if (tok.startsWith("`") && tok.endsWith("`")) {
-      nodes.push(<code key={key++}>{tok.slice(1, -1)}</code>);
-    } else if (tok.startsWith("[")) {
-      const m = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/.exec(tok);
-      if (m) {
-        nodes.push(
-          <a key={key++} className="gb-url-chip" href={m[2]} target="_blank" rel="noreferrer">
-            <GlobeIcon size={12} />
-            <span>{m[1]}</span>
-          </a>,
-        );
-      } else {
-        nodes.push(tok);
-      }
-    } else {
-      const href = tok.startsWith("http") ? tok : `http://${tok}`;
-      const label = tok.replace(/^https?:\/\//, "").slice(0, 48);
-      nodes.push(
-        <a key={key++} className="gb-url-chip" href={href} target="_blank" rel="noreferrer">
-          <GlobeIcon size={12} />
-          <span>{label}</span>
-        </a>,
-      );
-    }
-    last = tokenRe.lastIndex;
-  }
-  if (last < text.length) nodes.push(text.slice(last));
-  return nodes;
-}
-
-function GrokMarkdown({ content }: { content: string }) {
-  const blocks: ReactNode[] = [];
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
-  let i = 0;
-  let key = 0;
-
-  while (i < lines.length) {
-    const line = lines[i] ?? "";
-    if (line.trim().startsWith("```")) {
-      const codeLines: string[] = [];
-      i++;
-      while (i < lines.length && !(lines[i] ?? "").trim().startsWith("```")) {
-        codeLines.push(lines[i] ?? "");
-        i++;
-      }
-      if (i < lines.length) i++;
-      blocks.push(
-        <pre key={key++}>
-          <code>{codeLines.join("\n")}</code>
-        </pre>,
-      );
-      continue;
-    }
-    if (!line.trim()) {
-      i++;
-      continue;
-    }
-    const para: string[] = [line];
-    i++;
-    while (i < lines.length && (lines[i] ?? "").trim() && !(lines[i] ?? "").trim().startsWith("```")) {
-      para.push(lines[i] ?? "");
-      i++;
-    }
-    blocks.push(
-      <p key={key++} style={{ whiteSpace: "pre-wrap" }}>
-        {renderInlineRichText(para.join("\n"))}
-      </p>,
-    );
-  }
-  return <>{blocks}</>;
-}
-
 /** Splits an assistant message into Grok Bot's signature stacked soft-grey rounded bubbles when separated by blank lines (outside fenced code blocks). */
 function splitGrokBubbles(content: string): string[] {
   const normalized = content.replace(/\r\n/g, "\n").trim();
@@ -163,15 +124,155 @@ function splitGrokBubbles(content: string): string[] {
   return parts;
 }
 
+function ToolStepsTimeline({ records }: { records: ToolCallRecord[] }) {
+  const [expanded, setExpanded] = useState(false);
+  if (records.length === 0) return null;
+  const last = records[records.length - 1];
+  const lastToolName = typeof last?.tool === "string" ? last.tool : "";
+  const totalMs = records.reduce(
+    (sum, r) => sum + (typeof r.durationMs === "number" && Number.isFinite(r.durationMs) ? r.durationMs : 0),
+    0,
+  );
+  const statusLabel = (s: string) =>
+    s === "done"
+      ? "完成"
+      : s === "running"
+        ? "执行中"
+        : s === "pending"
+          ? "待确认"
+          : s === "error" || s === "blocked"
+            ? "失败"
+            : s;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-start" }}>
+      <button
+        type="button"
+        className="gb-tool-pill"
+        onClick={() => setExpanded((v) => !v)}
+        style={{ cursor: "pointer" }}
+      >
+        <SparkleIcon size={12} />
+        <span>
+          已执行 {records.length} 项工具步骤
+          {lastToolName ? ` · ${lastToolName}` : ""}
+          {totalMs > 0 ? ` · ${totalMs < 1000 ? `${totalMs}ms` : `${(totalMs / 1000).toFixed(1)}s`}` : ""}
+        </span>
+        <span style={{ opacity: 0.7, fontSize: 10 }}>{expanded ? "▴" : "▾"}</span>
+      </button>
+      {expanded && (
+        <div
+          style={{
+            width: "100%",
+            maxWidth: 520,
+            borderRadius: 12,
+            border: "1px solid var(--gb-border)",
+            background: "var(--gb-subtle)",
+            padding: "8px 11px",
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+            fontSize: 12,
+          }}
+        >
+          {records.map((rec, i) => (
+            <div
+              key={rec.id || rec.toolCallId || i}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                <span style={{ color: "var(--gb-text-3)", fontSize: 11 }}>{i + 1}.</span>
+                <code
+                  style={{
+                    fontFamily: "ui-monospace, monospace",
+                    fontSize: 11.5,
+                    color: "var(--gb-text)",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {rec.summary && rec.summary !== rec.tool ? `${rec.tool} (${rec.summary})` : rec.tool}
+                </code>
+              </div>
+              <span
+                style={{
+                  flexShrink: 0,
+                  fontSize: 11,
+                  color:
+                    rec.status === "done"
+                      ? "var(--gb-green)"
+                      : rec.status === "error" || rec.status === "blocked"
+                        ? "var(--gb-danger)"
+                        : "var(--gb-amber)",
+                }}
+              >
+                {statusLabel(rec.status)}
+                {typeof rec.durationMs === "number" ? ` · ${rec.durationMs}ms` : ""}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function parseDraftPreview(raw: string): { rows: Array<[string, string]>; rawText: string } {
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const labelMap: Record<string, string> = {
+        receive_id: "接收对象",
+        chat_id: "目标群聊",
+        user_id: "目标用户",
+        text: "消息正文",
+        title: "标题",
+        markdown: "文档正文",
+        as: "发送身份",
+        subject: "主题",
+        to: "收件人",
+        body: "正文",
+      };
+      const rows: Array<[string, string]> = [];
+      for (const [k, v] of Object.entries(parsed)) {
+        if (v === undefined || v === null || v === "") continue;
+        const val = typeof v === "string" ? v : JSON.stringify(v);
+        rows.push([labelMap[k] || k, val]);
+      }
+      if (rows.length > 0) return { rows, rawText: raw };
+    }
+  } catch {
+    // Plain text draft
+  }
+  return { rows: [], rawText: raw };
+}
+
 function ApprovalInlineCard({
+  peer,
   approval,
   onResolve,
 }: {
+  peer: GrokPeer;
   approval: Approval;
-  onResolve(id: string, decision: "allow" | "deny", remember: boolean): Promise<void>;
+  onResolve(
+    id: string,
+    decision: "allow" | "deny",
+    remember: boolean,
+    editedContent?: string,
+  ): Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [errMsg, setErrMsg] = useState("");
+  const [draftContent, setDraftContent] = useState<string | null>(null);
+  const [draftLoading, setDraftLoading] = useState(false);
+  const [editedText, setEditedText] = useState("");
+
   const zhText = approval.localized?.zh;
   const title = zhText?.title || approval.title || "操作需要确认";
   const facts = Array.isArray(zhText?.facts)
@@ -181,11 +282,48 @@ function ApprovalInlineCard({
       : [];
   const isDraft = Boolean(approval.draft);
 
+  useEffect(() => {
+    if (!approval.draft || !approval.conversationId) return;
+    let active = true;
+    setDraftLoading(true);
+    void peer
+      .call("drafts.get", {
+        approvalId: approval.id,
+        conversationId: approval.conversationId,
+      })
+      .then((view) => {
+        if (!active) return;
+        setDraftContent(view.content);
+        setEditedText(view.content);
+      })
+      .catch(() => {
+        // Fallback to metadata-only card if draft body cannot be fetched
+      })
+      .finally(() => {
+        if (active) setDraftLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [peer, approval.id, approval.conversationId, approval.draft]);
+
+  const parsedDraft = useMemo(
+    () => (draftContent !== null ? parseDraftPreview(draftContent) : null),
+    [draftContent],
+  );
+
   const act = async (decision: "allow" | "deny", remember: boolean) => {
     setBusy(true);
     setErrMsg("");
     try {
-      await onResolve(approval.id, decision, remember);
+      const changed =
+        decision === "allow" &&
+        approval.draft?.editable &&
+        draftContent !== null &&
+        editedText !== draftContent
+          ? editedText
+          : undefined;
+      await onResolve(approval.id, decision, remember, changed);
     } catch (err) {
       setErrMsg(err instanceof Error ? err.message : "审批提交失败，请重试");
     } finally {
@@ -195,18 +333,63 @@ function ApprovalInlineCard({
 
   return (
     <div className="gb-approval-card">
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-        <ShieldIcon size={16} style={{ color: "var(--gb-amber)" }} />
-        <strong style={{ fontSize: 13.5 }}>{title}</strong>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <ShieldIcon size={16} style={{ color: "var(--gb-amber)" }} />
+          <strong style={{ fontSize: 13.5 }}>{title}</strong>
+        </div>
+        {approval.draft && (
+          <span style={{ fontSize: 11.5, color: "var(--gb-text-3)" }}>
+            {approval.draft.identity === "bot" ? "机器人身份" : "个人身份"}
+          </span>
+        )}
       </div>
       {approval.draft && (
         <div style={{ fontSize: 12, color: "var(--gb-text-2)", marginBottom: 8 }}>
-          {approval.draft.connectorName} ·{" "}
+          {approval.draft.connectorName || "连接器"} ·{" "}
           <code style={{ fontFamily: "ui-monospace, monospace" }}>{approval.draft.tool}</code>
         </div>
       )}
       {zhText?.lead && (
         <div style={{ fontSize: 12.5, color: "var(--gb-text-2)", marginBottom: 8 }}>{zhText.lead}</div>
+      )}
+      {isDraft && draftLoading && (
+        <div style={{ fontSize: 12, color: "var(--gb-text-3)", marginBottom: 8 }}>正在加载待发送正文…</div>
+      )}
+      {isDraft && draftContent !== null && (
+        <div
+          style={{
+            background: "var(--gb-subtle)",
+            borderRadius: 10,
+            padding: "9px 11px",
+            marginBottom: 10,
+            fontSize: 12.5,
+            display: "flex",
+            flexDirection: "column",
+            gap: 6,
+          }}
+        >
+          {approval.draft?.editable ? (
+            <textarea
+              rows={3}
+              className="gb-field"
+              value={editedText}
+              onChange={(e) => setEditedText(e.target.value)}
+              style={{ fontSize: 12.5, padding: "7px 9px" }}
+            />
+          ) : parsedDraft && parsedDraft.rows.length > 0 ? (
+            parsedDraft.rows.map(([label, val], idx) => (
+              <div key={idx} style={{ display: "flex", gap: 8, wordBreak: "break-word" }}>
+                <span style={{ color: "var(--gb-text-3)", flexShrink: 0, minWidth: 56 }}>{label}</span>
+                <span style={{ color: "var(--gb-text)", whiteSpace: "pre-wrap" }}>{val}</span>
+              </div>
+            ))
+          ) : (
+            <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--gb-text)" }}>
+              {draftContent}
+            </div>
+          )}
+        </div>
       )}
       {facts.length > 0 && (
         <div
@@ -268,10 +451,13 @@ function DmChatRunner({
   peer,
   bot,
   draftId,
+  topicId,
+  routineBar,
   approvals,
   onOpenMobileSidebar,
   onOpenBotDetails,
   onOpenSettings,
+  onOpenConnectApps,
   onOpenApprovals,
   onNewTopic,
   onResolveApproval,
@@ -280,18 +466,38 @@ function DmChatRunner({
   peer: GrokPeer;
   bot: Bot;
   draftId?: string;
+  topicId?: string;
+  routineBar?: {
+    title: string;
+    scheduleLabel: string;
+    enabled: boolean;
+    instructions: string;
+    onRunNow(): Promise<void>;
+    onToggleEnabled(): Promise<void>;
+  };
   approvals: Approval[];
   onOpenMobileSidebar(): void;
   onOpenBotDetails(): void;
   onOpenSettings(): void;
+  onOpenConnectApps(): void;
   onOpenApprovals(): void;
   onNewTopic(): void;
-  onResolveApproval(id: string, decision: "allow" | "deny", remember: boolean): Promise<void>;
+  onResolveApproval(
+    id: string,
+    decision: "allow" | "deny",
+    remember: boolean,
+    editedContent?: string,
+  ): Promise<void>;
   onPreviewUpdate(key: string, text: string): void;
 }) {
   const controller = useMemo(
-    () => chatController(peer, { botId: bot.id, ...(draftId ? { draftId } : {}) }),
-    [peer, bot.id, draftId],
+    () =>
+      chatController(peer, {
+        botId: bot.id,
+        ...(topicId ? { topicId } : {}),
+        ...(draftId ? { draftId } : {}),
+      }),
+    [peer, bot.id, topicId, draftId],
   );
 
   useEffect(() => {
@@ -301,11 +507,12 @@ function DmChatRunner({
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
 
   useEffect(() => {
+    if (topicId) return;
     const lastMsg = [...state.messages].reverse().find((m) => m.content.trim());
     if (lastMsg) {
-      onPreviewUpdate(`dm:${bot.id}`, lastMsg.content.replace(/\s+/g, " ").slice(0, 60));
+      onPreviewUpdate(`dm:${bot.id}`, cleanPreviewText(lastMsg.content));
     }
-  }, [state.messages, bot.id, onPreviewUpdate]);
+  }, [state.messages, bot.id, topicId, onPreviewUpdate]);
 
   const running = Boolean(activeRun(state) || state.pending);
   const relevantApprovals = useMemo(
@@ -320,7 +527,8 @@ function DmChatRunner({
 
   return (
     <GrokChatCanvas
-      title={bot.name}
+      peer={peer}
+      title={routineBar ? routineBar.title : bot.name}
       avatar={
         <BlobAvatar
           id={bot.id}
@@ -343,7 +551,12 @@ function DmChatRunner({
           showAura
         />
       }
-      subtitle={bot.description || "告诉我你想做什么，我们直接开始。"}
+      subtitle={
+        routineBar
+          ? `${routineBar.scheduleLabel} · 执行指令：${routineBar.instructions}`
+          : bot.description || "告诉我你想做什么，我们直接开始。"
+      }
+      routineBar={routineBar}
       messages={state.messages}
       bots={[bot]}
       isGroup={false}
@@ -361,6 +574,7 @@ function DmChatRunner({
       onOpenMobileSidebar={onOpenMobileSidebar}
       onOpenBotDetails={onOpenBotDetails}
       onOpenSettings={onOpenSettings}
+      onOpenConnectApps={onOpenConnectApps}
       onOpenApprovals={onOpenApprovals}
       onNewTopic={onNewTopic}
       onPickFolder={async () => {
@@ -393,6 +607,7 @@ function GroupChatRunner({
   onOpenMobileSidebar,
   onOpenBotDetails,
   onOpenSettings,
+  onOpenConnectApps,
   onOpenApprovals,
   onNewTopic,
   onResolveApproval,
@@ -405,9 +620,15 @@ function GroupChatRunner({
   onOpenMobileSidebar(): void;
   onOpenBotDetails(): void;
   onOpenSettings(): void;
+  onOpenConnectApps(): void;
   onOpenApprovals(): void;
   onNewTopic(): void;
-  onResolveApproval(id: string, decision: "allow" | "deny", remember: boolean): Promise<void>;
+  onResolveApproval(
+    id: string,
+    decision: "allow" | "deny",
+    remember: boolean,
+    editedContent?: string,
+  ): Promise<void>;
   onPreviewUpdate(key: string, text: string): void;
 }) {
   const [conversationId, setConversationId] = useState<string>("");
@@ -426,7 +647,7 @@ function GroupChatRunner({
         if (active) setConversationId(group.conversationId);
       });
     void peer
-      .call("models.list", undefined)
+      .call("models.list", { availableOnly: true })
       .then((list) => {
         if (active) setHasModel(list.length > 0);
       })
@@ -466,7 +687,7 @@ function GroupChatRunner({
   useEffect(() => {
     const lastMsg = [...snapshot.messages].reverse().find((m) => m.content.trim());
     if (lastMsg) {
-      onPreviewUpdate(`group:${group.id}`, lastMsg.content.replace(/\s+/g, " ").slice(0, 60));
+      onPreviewUpdate(`group:${group.id}`, cleanPreviewText(lastMsg.content));
     }
   }, [snapshot.messages, group.id, onPreviewUpdate]);
 
@@ -480,6 +701,7 @@ function GroupChatRunner({
 
   return (
     <GrokChatCanvas
+      peer={peer}
       title={group.name}
       avatar={
         <BlobAvatar
@@ -511,6 +733,7 @@ function GroupChatRunner({
       onOpenMobileSidebar={onOpenMobileSidebar}
       onOpenBotDetails={onOpenBotDetails}
       onOpenSettings={onOpenSettings}
+      onOpenConnectApps={onOpenConnectApps}
       onOpenApprovals={onOpenApprovals}
       onNewTopic={onNewTopic}
       onSend={async (text, attachments) => {
@@ -527,10 +750,12 @@ function GroupChatRunner({
 }
 
 function GrokChatCanvas({
+  peer,
   title,
   avatar,
   heroAvatar,
   subtitle,
+  routineBar,
   messages,
   bots,
   isGroup,
@@ -542,6 +767,7 @@ function GrokChatCanvas({
   onOpenMobileSidebar,
   onOpenBotDetails,
   onOpenSettings,
+  onOpenConnectApps,
   onOpenApprovals,
   onNewTopic,
   onPickFolder,
@@ -549,10 +775,19 @@ function GrokChatCanvas({
   onAbort,
   onResolveApproval,
 }: {
+  peer: GrokPeer;
   title: string;
   avatar: ReactNode;
   heroAvatar: ReactNode;
   subtitle: string;
+  routineBar?: {
+    title: string;
+    scheduleLabel: string;
+    enabled: boolean;
+    instructions: string;
+    onRunNow(): Promise<void>;
+    onToggleEnabled(): Promise<void>;
+  };
   messages: Message[];
   bots: Bot[];
   isGroup: boolean;
@@ -564,13 +799,20 @@ function GrokChatCanvas({
   onOpenMobileSidebar(): void;
   onOpenBotDetails(): void;
   onOpenSettings(): void;
+  onOpenConnectApps(): void;
   onOpenApprovals(): void;
   onNewTopic(): void;
   onPickFolder?(): Promise<void>;
   onSend(text: string, attachments: AttachmentInput[], mode: ExecutionMode): Promise<void>;
   onAbort(): Promise<void>;
-  onResolveApproval(id: string, decision: "allow" | "deny", remember: boolean): Promise<void>;
+  onResolveApproval(
+    id: string,
+    decision: "allow" | "deny",
+    remember: boolean,
+    editedContent?: string,
+  ): Promise<void>;
 }) {
+  const [routineBusy, setRoutineBusy] = useState(false);
   const [draft, setDraft] = useState("");
   const [mode, setMode] = useState<ExecutionMode>("execute");
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
@@ -581,6 +823,7 @@ function GrokChatCanvas({
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const botById = useMemo(() => new Map(bots.map((b) => [b.id, b])), [bots]);
   const botNameById = useMemo(() => new Map(bots.map((b) => [b.id, b.name])), [bots]);
 
   useEffect(() => {
@@ -615,9 +858,15 @@ function GrokChatCanvas({
   const submit = async () => {
     const text = draft.trim();
     if ((!text && pendingImages.length === 0) || running) return;
+    const allowedMimes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
     const attachments: AttachmentInput[] = pendingImages.map((img) => ({
+      kind: "image",
       name: img.name,
-      mediaType: img.mediaType,
+      mimeType: (allowedMimes.has(img.mediaType) ? img.mediaType : "image/png") as
+        | "image/png"
+        | "image/jpeg"
+        | "image/webp"
+        | "image/gif",
       data: img.data,
     }));
     setDraft("");
@@ -690,6 +939,71 @@ function GrokChatCanvas({
       {/* Pure Message Stream */}
       <div className="gb-messages">
         <div className="gb-messages-inner">
+          {routineBar && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                padding: "10px 14px",
+                borderRadius: 14,
+                background: "var(--gb-subtle)",
+                border: "1px solid var(--gb-border)",
+                marginBottom: 14,
+                fontSize: 12.5,
+                flexWrap: "wrap",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                <span
+                  className="gb-badge"
+                  style={{
+                    background: routineBar.enabled ? "rgba(34,197,94,0.14)" : "var(--gb-hover)",
+                    color: routineBar.enabled ? "var(--gb-green)" : "var(--gb-text-3)",
+                  }}
+                >
+                  {routineBar.enabled ? `定时开启 · ${routineBar.scheduleLabel}` : `已暂停 · ${routineBar.scheduleLabel}`}
+                </span>
+                <span
+                  style={{
+                    color: "var(--gb-text-2)",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    maxWidth: 360,
+                  }}
+                >
+                  {routineBar.instructions}
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="gb-pill-btn"
+                  disabled={routineBusy}
+                  onClick={() => {
+                    setRoutineBusy(true);
+                    void routineBar.onToggleEnabled().finally(() => setRoutineBusy(false));
+                  }}
+                >
+                  {routineBar.enabled ? "暂停" : "开启"}
+                </button>
+                <button
+                  type="button"
+                  className="gb-pill-btn gb-pill-btn-dark"
+                  disabled={routineBusy || running}
+                  onClick={() => {
+                    setRoutineBusy(true);
+                    void routineBar.onRunNow().finally(() => setRoutineBusy(false));
+                  }}
+                >
+                  {running ? "运行中…" : "立即运行"}
+                </button>
+              </div>
+            </div>
+          )}
+
           {!hasModel && (
             <div
               style={{
@@ -772,15 +1086,25 @@ function GrokChatCanvas({
               const toolRecords = Array.isArray(msg.tools) ? msg.tools : [];
               const safeContent = typeof msg.content === "string" ? msg.content : "";
               const bubbles = msg.role === "assistant" ? splitGrokBubbles(safeContent) : [];
-              const lastToolName = toolRecords[toolRecords.length - 1]?.tool;
+              const needsConnectAction =
+                msg.role === "assistant" &&
+                /连接应用|尚未完成.*授权|未获取到.*open_id|missing_scope|未看到已启用的飞书/.test(safeContent);
 
               return (
                 <div key={msg.id}>
                   {showTime && <div className="gb-time-sep">{formatTimeSeparator(msg.createdAt)}</div>}
 
                   {msg.role === "user" ? (
-                    <div className="gb-msg-user-wrap">
-                      <div className="gb-msg-user">{safeContent}</div>
+                    <div
+                      className="gb-msg-user-wrap"
+                      style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}
+                    >
+                      {safeContent && <div className="gb-msg-user">{safeContent}</div>}
+                      <MessageAttachmentsStrip
+                        peer={peer}
+                        messageId={msg.id}
+                        attachments={msg.attachments}
+                      />
                     </div>
                   ) : msg.role === "error" ? (
                     <div className="gb-msg-bot-wrap">
@@ -799,17 +1123,7 @@ function GrokChatCanvas({
                         </div>
                       )}
 
-                      {toolRecords.length > 0 && (
-                        <div className="gb-tool-pill">
-                          <SparkleIcon size={12} />
-                          <span>
-                            已执行 {toolRecords.length} 项工具步骤
-                            {typeof lastToolName === "string" && lastToolName
-                              ? ` · ${lastToolName}`
-                              : ""}
-                          </span>
-                        </div>
-                      )}
+                      {toolRecords.length > 0 && <ToolStepsTimeline records={toolRecords} />}
 
                       {bubbles.map((chunk, bIdx) => (
                         <div key={bIdx} className="gb-msg-bot">
@@ -817,26 +1131,52 @@ function GrokChatCanvas({
                         </div>
                       ))}
 
-                      {msg.status === "streaming" && bubbles.length === 0 && (
-                        <div
-                          className="gb-msg-bot"
-                          style={{
-                            color: "var(--gb-text-2)",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 8,
-                          }}
+                      <MessageAttachmentsStrip
+                        peer={peer}
+                        messageId={msg.id}
+                        attachments={msg.attachments}
+                      />
+
+                      {needsConnectAction && (
+                        <button
+                          type="button"
+                          className="gb-pill-btn"
+                          style={{ alignSelf: "flex-start", fontSize: 12 }}
+                          onClick={onOpenConnectApps}
                         >
-                          <BlobAvatar
-                            id={msg.botId || title}
-                            size={24}
-                            mood="thinking"
-                            interactive={false}
-                            showAura
-                          />
-                          <span>正在思考…</span>
-                        </div>
+                          打开连接应用完成授权 ↗
+                        </button>
                       )}
+
+                      {msg.status === "streaming" && bubbles.length === 0 && (() => {
+                        const speakerBot =
+                          (msg.botId ? botById.get(msg.botId) : undefined) ??
+                          (!isGroup ? bots[0] : undefined);
+                        return (
+                          <div
+                            className="gb-msg-bot"
+                            style={{
+                              color: "var(--gb-text-2)",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 8,
+                            }}
+                          >
+                            <BlobAvatar
+                              id={speakerBot?.id || msg.botId || title}
+                              avatarShape={speakerBot?.avatarShape}
+                              avatarColor={speakerBot?.avatarColor}
+                              isMain={speakerBot?.isMain}
+                              shapeOverride={!speakerBot && isGroup ? "ringo" : undefined}
+                              size={24}
+                              mood="thinking"
+                              interactive={false}
+                              showAura
+                            />
+                            <span>正在思考…</span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>
@@ -845,7 +1185,7 @@ function GrokChatCanvas({
           )}
 
           {approvals.map((ap) => (
-            <ApprovalInlineCard key={ap.id} approval={ap} onResolve={onResolveApproval} />
+            <ApprovalInlineCard key={ap.id} peer={peer} approval={ap} onResolve={onResolveApproval} />
           ))}
 
           {errorText && (
@@ -1045,7 +1385,7 @@ function GrokChatCanvas({
 }
 
 export function GrokChatStage(props: GrokChatStageProps) {
-  const { peer, selected, bots, groups } = props;
+  const { peer, selected, bots, groups, routines } = props;
 
   if (!peer || !selected) {
     return (
@@ -1062,14 +1402,47 @@ export function GrokChatStage(props: GrokChatStageProps) {
     if (!bot) return null;
     return (
       <DmChatRunner
-        key={`${bot.id}:${props.draftId || "active"}`}
+        key={`${bot.id}:${props.topicId || props.draftId || "active"}`}
         peer={peer}
         bot={bot}
         draftId={props.draftId}
+        topicId={props.topicId}
         approvals={props.approvals}
         onOpenMobileSidebar={props.onOpenMobileSidebar}
         onOpenBotDetails={props.onOpenBotDetails}
         onOpenSettings={props.onOpenSettings}
+        onOpenConnectApps={props.onOpenConnectApps}
+        onOpenApprovals={props.onOpenApprovals}
+        onNewTopic={props.onNewTopic}
+        onResolveApproval={props.onResolveApproval}
+        onPreviewUpdate={props.onPreviewUpdate}
+      />
+    );
+  }
+
+  if (selected.kind === "routine") {
+    const routine = routines.find((r) => r.id === selected.routineId);
+    const bot = routine ? bots.find((b) => b.id === routine.botId) : undefined;
+    if (!routine || !bot) return null;
+    return (
+      <DmChatRunner
+        key={`routine:${routine.id}:${routine.topicConversationId}`}
+        peer={peer}
+        bot={bot}
+        topicId={routine.topicConversationId}
+        routineBar={{
+          title: routine.name,
+          scheduleLabel: describeRoutineSchedule(routine),
+          enabled: routine.enabled,
+          instructions: routine.instructions,
+          onRunNow: () => props.onRunRoutine(routine.id),
+          onToggleEnabled: () => props.onToggleRoutine(routine.id, !routine.enabled),
+        }}
+        approvals={props.approvals}
+        onOpenMobileSidebar={props.onOpenMobileSidebar}
+        onOpenBotDetails={props.onOpenBotDetails}
+        onOpenSettings={props.onOpenSettings}
+        onOpenConnectApps={props.onOpenConnectApps}
         onOpenApprovals={props.onOpenApprovals}
         onNewTopic={props.onNewTopic}
         onResolveApproval={props.onResolveApproval}
@@ -1090,6 +1463,7 @@ export function GrokChatStage(props: GrokChatStageProps) {
       onOpenMobileSidebar={props.onOpenMobileSidebar}
       onOpenBotDetails={props.onOpenBotDetails}
       onOpenSettings={props.onOpenSettings}
+      onOpenConnectApps={props.onOpenConnectApps}
       onOpenApprovals={props.onOpenApprovals}
       onNewTopic={props.onNewTopic}
       onResolveApproval={props.onResolveApproval}

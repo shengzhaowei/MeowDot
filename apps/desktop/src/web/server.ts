@@ -23,6 +23,7 @@ import {
   startGoogleNotebookOAuth,
   testGoogleNotebookToken,
 } from "./google-notebook.ts";
+import { generateMuseMedia, getMediaDir } from "./muse-media.ts";
 import { handleMuseProxyRequest } from "./muse-tool-bridge.ts";
 import { createWebBrainHost } from "./web-host.ts";
 import { decodeWire, encodeWire } from "./wire.ts";
@@ -40,6 +41,10 @@ const MIME_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
   ".ico": "image/x-icon",
   ".wasm": "application/wasm",
   ".woff": "font/woff",
@@ -449,6 +454,10 @@ async function main() {
     ? join(__dirname, "google-notebook-mcp.js")
     : resolve(outRoot, "web-server/google-notebook-mcp.js");
 
+  const museMediaScriptPath = existsSync(join(__dirname, "muse-media-mcp.js"))
+    ? join(__dirname, "muse-media-mcp.js")
+    : resolve(outRoot, "web-server/muse-media-mcp.js");
+
   const readJsonBody = (req: IncomingMessage): Promise<Record<string, unknown>> =>
     new Promise((resolveBody, rejectBody) => {
       const chunks: Buffer[] = [];
@@ -491,8 +500,76 @@ async function main() {
         chunks.push(chunk);
       });
       req.on("end", () => {
-        void handleMuseProxyRequest(req, res, subpath, Buffer.concat(chunks));
+        void handleMuseProxyRequest(req, res, subpath, Buffer.concat(chunks), dataDir);
       });
+      return;
+    }
+
+    // Serve persisted generated media files (<dataDir>/media/<filename>)
+    if (pathname.startsWith("/api/media/") && req.method === "GET") {
+      const filename = decodeURIComponent(pathname.slice("/api/media/".length));
+      if (!/^[a-zA-Z0-9._-]{1,128}$/.test(filename)) {
+        res.writeHead(400);
+        res.end("Invalid media filename");
+        return;
+      }
+      const mediaDir = getMediaDir(dataDir);
+      const filePath = resolve(mediaDir, filename);
+      if (!filePath.startsWith(mediaDir) || !existsSync(filePath) || statSync(filePath).isDirectory()) {
+        res.writeHead(404);
+        res.end("Media not found");
+        return;
+      }
+      const mime = MIME_TYPES[extname(filePath).toLowerCase()] || "application/octet-stream";
+      const parsedUrl = new URL(req.url || "/", `http://localhost:${port}`);
+      const download = parsedUrl.searchParams.get("download") === "1";
+      const body = readFileSync(filePath);
+      res.writeHead(200, {
+        "Content-Type": mime,
+        "Cache-Control": "public, max-age=86400",
+        ...(download ? { "Content-Disposition": `attachment; filename="${filename}"` } : {}),
+      });
+      res.end(body);
+      return;
+    }
+
+    // Direct media generation API (used by muse-media-mcp.js and UI)
+    if (pathname === "/api/media/generate" && req.method === "POST") {
+      void (async () => {
+        try {
+          const body = await readJsonBody(req);
+          const kind = body.kind === "video" ? "video" : "image";
+          const prompt = String(body.prompt || "").trim();
+          if (!prompt) {
+            res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ ok: false, error: "缺少 prompt 描述" }));
+            return;
+          }
+          const result = await generateMuseMedia({ kind, prompt, dataDir });
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: err instanceof Error ? err.message : "媒体生成失败",
+            }),
+          );
+        }
+      })();
+      return;
+    }
+
+    if (pathname === "/api/integrations/muse-media/info" && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(
+        JSON.stringify({
+          nodeExec: process.execPath,
+          scriptPath: museMediaScriptPath,
+          mediaDir: getMediaDir(dataDir),
+        }),
+      );
       return;
     }
 

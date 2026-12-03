@@ -11,10 +11,58 @@ import type {
 import { useEffect, useState } from "react";
 import type { GrokPeer } from "../rpc-client.tsx";
 import { BlobAvatar, GROK_BLOB_PRESETS, resolveBlobSpec } from "./BlobAvatar.tsx";
-import { CloseIcon, ShieldIcon } from "./GrokIcons.tsx";
+import { ClockIcon, CloseIcon, ShieldIcon } from "./GrokIcons.tsx";
+
+const CUSTOM_VENDOR_PRESETS = [
+  {
+    label: "DeepSeek",
+    name: "DeepSeek",
+    baseUrl: "https://api.deepseek.com/v1",
+    modelId: "deepseek-chat",
+  },
+  {
+    label: "通义千问",
+    name: "Qwen",
+    baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    modelId: "qwen-plus",
+  },
+  {
+    label: "OpenRouter",
+    name: "OpenRouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    modelId: "anthropic/claude-sonnet-4",
+  },
+  {
+    label: "硅基流动",
+    name: "SiliconFlow",
+    baseUrl: "https://api.siliconflow.cn/v1",
+    modelId: "deepseek-ai/DeepSeek-V3",
+  },
+  {
+    label: "Muse Spark",
+    name: "Muse",
+    baseUrl: "http://localhost:3100/api/llm-proxy/muse/v1",
+    modelId: "muse-spark",
+  },
+] as const;
+
+const CRON_PRESETS = [
+  { label: "每天 09:00", expr: "0 9 * * *" },
+  { label: "工作日 09:00", expr: "0 9 * * 1-5" },
+  { label: "每周五 17:30", expr: "30 17 * * 5" },
+  { label: "每小时", expr: "0 * * * *" },
+] as const;
+
+function detectLocalTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Shanghai";
+  } catch {
+    return "Asia/Shanghai";
+  }
+}
 
 /* ==========================================================================
-   1. Settings Modal (Providers & API Keys, Custom OpenAI-Compatible, Default Model)
+   1. Settings Modal (Dual-Model Collaboration, Providers & API Keys, Custom OpenAI)
    ========================================================================== */
 export function GrokSettingsModal({
   open,
@@ -37,9 +85,10 @@ export function GrokSettingsModal({
   const [selectedProvider, setSelectedProvider] = useState<string>("deepseek");
   const [apiKey, setApiKey] = useState("");
   const [defaultModelKey, setDefaultModelKey] = useState("");
+  const [auxiliaryModelKey, setAuxiliaryModelKey] = useState("");
 
   // Custom OpenAI-compatible provider
-  const [customName, setCustomName] = useState("My OpenAI Compatible");
+  const [customName, setCustomName] = useState("DeepSeek");
   const [customBaseUrl, setCustomBaseUrl] = useState("https://api.deepseek.com/v1");
   const [customApiKey, setCustomApiKey] = useState("");
   const [customModelId, setCustomModelId] = useState("deepseek-chat");
@@ -52,14 +101,19 @@ export function GrokSettingsModal({
     if (!peer) return;
     const [provList, modelList, settings] = await Promise.all([
       peer.call("providers.list", undefined).catch(() => []),
-      peer.call("models.list", undefined).catch(() => []),
+      peer.call("models.list", { availableOnly: true }).catch(() => []),
       peer.call("settings.get", undefined).catch(() => null),
     ]);
     setProviders(provList);
     setModels(modelList);
-    if (settings?.defaultModel) {
-      setDefaultModelKey(`${settings.defaultModel.provider}::${settings.defaultModel.id}`);
-    }
+    setDefaultModelKey(
+      settings?.defaultModel ? `${settings.defaultModel.provider}::${settings.defaultModel.id}` : "",
+    );
+    setAuxiliaryModelKey(
+      settings?.auxiliaryModel
+        ? `${settings.auxiliaryModel.provider}::${settings.auxiliaryModel.id}`
+        : "",
+    );
     if (provList.length > 0 && !provList.some((p) => p.id === selectedProvider)) {
       setSelectedProvider(provList[0]!.id);
     }
@@ -96,7 +150,7 @@ export function GrokSettingsModal({
     }
   };
 
-  const saveCustomProvider = async () => {
+  const saveCustomProvider = async (role: "default" | "auxiliary") => {
     if (!peer || !customBaseUrl.trim() || !customModelId.trim()) return;
     setBusy(true);
     setError("");
@@ -111,27 +165,32 @@ export function GrokSettingsModal({
         ...(customApiKey.trim() ? { apiKey: customApiKey.trim() } : {}),
         models: [{ id: customModelId.trim(), name: customModelId.trim() }],
       });
-      await peer.call("settings.set", {
-        defaultModel: { provider: id, id: customModelId.trim(), thinkingLevel: "off" },
-      });
-      // Also bind any existing bots that have no model configured yet
-      const allBots = await peer.call("bots.list", {}).catch(() => []);
-      for (const b of allBots) {
-        if (!b.modelProvider || !b.modelId) {
-          await peer
-            .call("bots.update", {
-              botId: b.id,
-              modelProvider: id,
-              modelId: customModelId.trim(),
-              thinkingLevel: "off",
-            })
-            .catch(() => undefined);
+      if (role === "default") {
+        await peer.call("settings.set", {
+          defaultModel: { provider: id, id: customModelId.trim(), thinkingLevel: "off" },
+        });
+        const allBots = await peer.call("bots.list", {}).catch(() => []);
+        for (const b of allBots) {
+          if (!b.modelProvider || !b.modelId) {
+            await peer
+              .call("bots.update", {
+                botId: b.id,
+                modelProvider: id,
+                modelId: customModelId.trim(),
+                thinkingLevel: "off",
+              })
+              .catch(() => undefined);
+          }
         }
+      } else {
+        await peer.call("settings.set", {
+          auxiliaryModel: { provider: id, id: customModelId.trim() },
+        });
       }
       setCustomApiKey("");
       await load();
       onChanged();
-      setNotice("自定义模型已保存并设为默认");
+      setNotice(role === "default" ? "自定义模型已保存并设为主力工具模型" : "自定义模型已保存并设为辅助/创作模型");
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存自定义提供商失败");
     } finally {
@@ -141,13 +200,45 @@ export function GrokSettingsModal({
 
   const selectDefaultModel = async (combined: string) => {
     setDefaultModelKey(combined);
-    if (!peer || !combined) return;
-    const [provider, id] = combined.split("::");
-    if (!provider || !id) return;
-    await peer.call("settings.set", { defaultModel: { provider, id, thinkingLevel: "off" } });
-    onChanged();
-    setNotice("默认模型已切换");
+    if (!peer) return;
+    setError("");
+    try {
+      if (!combined) {
+        await peer.call("settings.set", { defaultModel: null });
+      } else {
+        const [provider, id] = combined.split("::");
+        if (!provider || !id) return;
+        await peer.call("settings.set", {
+          defaultModel: { provider, id, thinkingLevel: "off" },
+        });
+      }
+      onChanged();
+      setNotice("主力工具编排模型已更新");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "切换主力模型失败");
+    }
   };
+
+  const selectAuxiliaryModel = async (combined: string) => {
+    setAuxiliaryModelKey(combined);
+    if (!peer) return;
+    setError("");
+    try {
+      if (!combined) {
+        await peer.call("settings.set", { auxiliaryModel: null });
+      } else {
+        const [provider, id] = combined.split("::");
+        if (!provider || !id) return;
+        await peer.call("settings.set", { auxiliaryModel: { provider, id } });
+      }
+      onChanged();
+      setNotice("辅助 / 创作模型已更新");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "切换辅助模型失败");
+    }
+  };
+
+  const isMuseDefault = defaultModelKey.startsWith("custom-muse::");
 
   return (
     <div className="gb-modal-backdrop" onClick={onClose}>
@@ -163,7 +254,7 @@ export function GrokSettingsModal({
           <div style={{ display: "flex", gap: 6 }}>
             {(
               [
-                ["models", "模型与密钥"],
+                ["models", "双模型与密钥"],
                 ["custom", "自定义 OpenAI 兼容"],
                 ["general", "外观与通用"],
               ] as const
@@ -182,7 +273,7 @@ export function GrokSettingsModal({
           {tab === "models" && (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>选择模型厂商</label>
+                <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>选择内置厂商并配置 Key</label>
                 <select
                   className="gb-field"
                   value={selectedProvider}
@@ -219,29 +310,85 @@ export function GrokSettingsModal({
               </div>
 
               {models.length > 0 && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>
-                    默认对话模型（当前可用 {models.length} 个）
-                  </label>
-                  <select
-                    className="gb-field"
-                    value={defaultModelKey}
-                    onChange={(e) => void selectDefaultModel(e.target.value)}
-                  >
-                    <option value="">自动选择首个可用模型</option>
-                    {models.map((m) => (
-                      <option key={`${m.provider}::${m.id}`} value={`${m.provider}::${m.id}`}>
-                        {m.provider} / {m.name || m.id}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>
+                      主力工具编排模型（定时任务与多工具调用，当前可用 {models.length} 个）
+                    </label>
+                    <select
+                      className="gb-field"
+                      value={defaultModelKey}
+                      onChange={(e) => void selectDefaultModel(e.target.value)}
+                    >
+                      <option value="">自动选择首个可用模型</option>
+                      {models.map((m) => (
+                        <option key={`${m.provider}::${m.id}`} value={`${m.provider}::${m.id}`}>
+                          {m.provider} / {m.name || m.id}
+                        </option>
+                      ))}
+                    </select>
+                    {isMuseDefault && (
+                      <div
+                        style={{
+                          fontSize: 11.5,
+                          lineHeight: 1.5,
+                          color: "var(--gb-text-2)",
+                          background: "var(--gb-subtle)",
+                          borderRadius: 10,
+                          padding: "7px 10px",
+                        }}
+                      >
+                        当前主力为 Muse 桥接模式，飞书收发已打通。如需任意 MCP 与定时任务全工具自由编排，建议在上方或「自定义 OpenAI 兼容」接入原生支持 tools 的主力模型，并把 Muse 留作辅助模型或单个 Bot 的专属模型。
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>
+                      辅助 / 轻量任务模型（摘要、记忆提取与低成本任务）
+                    </label>
+                    <select
+                      className="gb-field"
+                      value={auxiliaryModelKey}
+                      onChange={(e) => void selectAuxiliaryModel(e.target.value)}
+                    >
+                      <option value="">跟随主力模型</option>
+                      {models.map((m) => (
+                        <option key={`aux-${m.provider}::${m.id}`} value={`${m.provider}::${m.id}`}>
+                          {m.provider} / {m.name || m.id}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
               )}
             </>
           )}
 
           {tab === "custom" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div>
+                <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}>
+                  一键填入常用厂商预设
+                </label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {CUSTOM_VENDOR_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      className="gb-pill-btn"
+                      style={{ height: 28, fontSize: 11.5, padding: "0 10px" }}
+                      onClick={() => {
+                        setCustomName(preset.name);
+                        setCustomBaseUrl(preset.baseUrl);
+                        setCustomModelId(preset.modelId);
+                      }}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div>
                 <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>提供商名称</label>
                 <input
@@ -265,7 +412,7 @@ export function GrokSettingsModal({
                   className="gb-field"
                   value={customModelId}
                   onChange={(e) => setCustomModelId(e.target.value)}
-                  placeholder="deepseek-chat / gpt-4o-mini"
+                  placeholder="deepseek-chat / qwen-plus"
                 />
               </div>
               <div>
@@ -278,14 +425,22 @@ export function GrokSettingsModal({
                   placeholder="sk-..."
                 />
               </div>
-              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                <button
+                  type="button"
+                  className="gb-pill-btn"
+                  disabled={busy}
+                  onClick={() => void saveCustomProvider("auxiliary")}
+                >
+                  设为辅助模型
+                </button>
                 <button
                   type="button"
                   className="gb-pill-btn gb-pill-btn-dark"
                   disabled={busy}
-                  onClick={() => void saveCustomProvider()}
+                  onClick={() => void saveCustomProvider("default")}
                 >
-                  保存并设为默认模型
+                  保存并设为主力模型
                 </button>
               </div>
             </div>
@@ -314,7 +469,7 @@ export function GrokSettingsModal({
 }
 
 /* ==========================================================================
-   2. New Bot / New Group / Bot Templates Modal
+   2. New Bot / Routine / Bot Templates / Group Modal
    ========================================================================== */
 export function NewBotGroupModal({
   open,
@@ -324,16 +479,18 @@ export function NewBotGroupModal({
   onClose,
   onCreatedBot,
   onCreatedGroup,
+  onCreatedRoutine,
 }: {
   open: boolean;
-  initialTab: "bot" | "group" | "templates";
+  initialTab: "bot" | "group" | "routine" | "templates";
   peer: GrokPeer | null;
   bots: Bot[];
   onClose(): void;
   onCreatedBot(bot: Bot): void;
   onCreatedGroup(group: Group): void;
+  onCreatedRoutine(routine: Routine): void;
 }) {
-  const [tab, setTab] = useState<"bot" | "group" | "templates">(initialTab);
+  const [tab, setTab] = useState<"bot" | "group" | "routine" | "templates">(initialTab);
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
   const [presetIdx, setPresetIdx] = useState(0);
@@ -341,6 +498,12 @@ export function NewBotGroupModal({
   // Group creation
   const [groupName, setGroupName] = useState("");
   const [memberIds, setMemberIds] = useState<string[]>([]);
+
+  // Routine creation
+  const [routineName, setRoutineName] = useState("");
+  const [routineBotId, setRoutineBotId] = useState("");
+  const [routineCron, setRoutineCron] = useState("0 9 * * *");
+  const [routineInstructions, setRoutineInstructions] = useState("");
 
   // Built-in catalog
   const [catalog, setCatalog] = useState<BuiltinCatalog | null>(null);
@@ -352,6 +515,8 @@ export function NewBotGroupModal({
     setTab(initialTab);
     setError("");
     setMemberIds(bots.slice(0, 3).map((b) => b.id));
+    const defaultBot = bots.find((b) => b.isMain) ?? bots[0];
+    if (defaultBot) setRoutineBotId((prev) => (prev && bots.some((b) => b.id === prev) ? prev : defaultBot.id));
     if (peer) {
       void peer
         .call("builtin.catalog", undefined)
@@ -393,13 +558,38 @@ export function NewBotGroupModal({
     try {
       const created = await peer.call("groups.create", {
         name: groupName.trim(),
-        memberIds,
+        botIds: memberIds,
       });
       setGroupName("");
       onCreatedGroup(created);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "创建群聊失败");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createRoutine = async () => {
+    if (!peer || !routineBotId || !routineName.trim() || !routineInstructions.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const timezone = detectLocalTimezone();
+      const created = await peer.call("routines.create", {
+        botId: routineBotId,
+        name: routineName.trim().slice(0, 40),
+        instructions: routineInstructions.trim(),
+        triggers: [{ kind: "cron", expr: routineCron.trim(), timezone }],
+        workplace: { kind: "folder", folderId: "home" },
+        enabled: true,
+      });
+      setRoutineName("");
+      setRoutineInstructions("");
+      onCreatedRoutine(created);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "创建定时任务失败");
     } finally {
       setBusy(false);
     }
@@ -430,10 +620,11 @@ export function NewBotGroupModal({
           </button>
         </div>
         <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {(
               [
                 ["bot", "新建 Bot"],
+                ["routine", "定时任务"],
                 ["templates", "Bot 模板"],
                 ["group", "新建协作群"],
               ] as const
@@ -524,6 +715,80 @@ export function NewBotGroupModal({
                   onClick={() => void createBot()}
                 >
                   {busy ? "创建中…" : "创建 Bot"}
+                </button>
+              </div>
+            </>
+          )}
+
+          {tab === "routine" && (
+            <>
+              <div>
+                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>定时任务名称</label>
+                <input
+                  className="gb-field"
+                  maxLength={40}
+                  value={routineName}
+                  onChange={(e) => setRoutineName(e.target.value)}
+                  placeholder="例如：每日 AI 日报 / 飞书待办晨报"
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>执行 Bot</label>
+                <select
+                  className="gb-field"
+                  value={routineBotId}
+                  onChange={(e) => setRoutineBotId(e.target.value)}
+                >
+                  {bots.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}>
+                  触发频率（5 段 Cron · 时区 {detectLocalTimezone()}）
+                </label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                  {CRON_PRESETS.map((preset) => (
+                    <button
+                      key={preset.expr}
+                      type="button"
+                      className={`gb-pill-btn ${routineCron === preset.expr ? "gb-pill-btn-dark" : ""}`}
+                      style={{ height: 28, fontSize: 11.5, padding: "0 10px" }}
+                      onClick={() => setRoutineCron(preset.expr)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  className="gb-field"
+                  value={routineCron}
+                  onChange={(e) => setRoutineCron(e.target.value)}
+                  placeholder="0 9 * * *"
+                  style={{ fontFamily: "ui-monospace, monospace" }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>执行指令</label>
+                <textarea
+                  rows={4}
+                  className="gb-field"
+                  value={routineInstructions}
+                  onChange={(e) => setRoutineInstructions(e.target.value)}
+                  placeholder="例如：汇总昨天最重要的 5 条技术更新，提炼成 300 字中文简报，并在必要时起草飞书消息发给我确认。"
+                />
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="gb-pill-btn gb-pill-btn-dark"
+                  disabled={busy || !routineName.trim() || !routineInstructions.trim() || !routineBotId}
+                  onClick={() => void createRoutine()}
+                >
+                  {busy ? "创建中…" : "创建并启用"}
                 </button>
               </div>
             </>
@@ -649,28 +914,40 @@ export function GrokOpsModal({
   initialTab,
   peer,
   approvals,
+  routines,
   onResolveApproval,
+  onRunRoutine,
+  onToggleRoutine,
+  onDeleteRoutine,
+  onOpenRoutine,
+  onNewRoutine,
   onClose,
 }: {
   open: boolean;
   initialTab: "approvals" | "routines" | "audit";
   peer: GrokPeer | null;
   approvals: Approval[];
-  onResolveApproval(id: string, decision: "allow" | "deny", remember: boolean): Promise<void>;
+  routines: Routine[];
+  onResolveApproval(
+    id: string,
+    decision: "allow" | "deny",
+    remember: boolean,
+    editedContent?: string,
+  ): Promise<void>;
+  onRunRoutine(id: string): Promise<void>;
+  onToggleRoutine(id: string, enabled: boolean): Promise<void>;
+  onDeleteRoutine(id: string): Promise<void>;
+  onOpenRoutine(id: string): void;
+  onNewRoutine(): void;
   onClose(): void;
 }) {
   const [tab, setTab] = useState<"approvals" | "routines" | "audit">(initialTab);
-  const [routines, setRoutines] = useState<Routine[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
 
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
     if (!peer) return;
-    void peer
-      .call("routines.list", { limit: 50 })
-      .then(setRoutines)
-      .catch(() => setRoutines([]));
     void peer
       .call("audit.list", { limit: 50 })
       .then(setAudit)
@@ -689,11 +966,11 @@ export function GrokOpsModal({
           </button>
         </div>
         <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             {(
               [
                 ["approvals", `待办审批 (${approvals.length})`],
-                ["routines", `例行任务 (${routines.length})`],
+                ["routines", `定时任务 (${routines.length})`],
                 ["audit", `操作记录 (${audit.length})`],
               ] as const
             ).map(([id, label]) => (
@@ -706,6 +983,16 @@ export function GrokOpsModal({
                 {label}
               </button>
             ))}
+            {tab === "routines" && (
+              <button
+                type="button"
+                className="gb-pill-btn gb-pill-btn-dark"
+                style={{ marginLeft: "auto" }}
+                onClick={onNewRoutine}
+              >
+                + 新建定时任务
+              </button>
+            )}
           </div>
 
           {tab === "approvals" &&
@@ -766,17 +1053,84 @@ export function GrokOpsModal({
 
           {tab === "routines" &&
             (routines.length === 0 ? (
-              <div style={{ padding: 36, textAlign: "center", color: "var(--gb-text-3)" }}>
-                暂无定时例行任务
+              <div
+                style={{
+                  padding: 36,
+                  textAlign: "center",
+                  color: "var(--gb-text-3)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 12,
+                }}
+              >
+                <ClockIcon size={24} />
+                <div>暂无定时任务，创建一个让 Bot 按时主动推送简报或执行检查</div>
+                <button
+                  type="button"
+                  className="gb-pill-btn gb-pill-btn-dark"
+                  onClick={onNewRoutine}
+                >
+                  + 新建定时任务
+                </button>
               </div>
             ) : (
               routines.map((r) => (
-                <div key={r.id} className="gb-app-row" style={{ background: "var(--gb-subtle)" }}>
-                  <div>
-                    <div style={{ fontWeight: 600 }}>{r.name}</div>
-                    <div style={{ fontSize: 12, color: "var(--gb-text-2)" }}>{r.prompt}</div>
+                <div
+                  key={r.id}
+                  style={{
+                    padding: 14,
+                    borderRadius: 14,
+                    background: "var(--gb-subtle)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{r.name}</div>
+                    <span className="gb-badge">{r.enabled ? "已开启" : "已暂停"}</span>
                   </div>
-                  <span className="gb-badge">{r.enabled ? "已启用" : "已暂停"}</span>
+                  <div style={{ fontSize: 12.5, color: "var(--gb-text-2)", lineHeight: 1.5 }}>
+                    {r.instructions}
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="gb-pill-btn"
+                      style={{ height: 28, fontSize: 12 }}
+                      onClick={() => onOpenRoutine(r.id)}
+                    >
+                      查看对话
+                    </button>
+                    <button
+                      type="button"
+                      className="gb-pill-btn"
+                      style={{ height: 28, fontSize: 12 }}
+                      onClick={() => void onToggleRoutine(r.id, !r.enabled)}
+                    >
+                      {r.enabled ? "暂停" : "开启"}
+                    </button>
+                    <button
+                      type="button"
+                      className="gb-pill-btn gb-pill-btn-dark"
+                      style={{ height: 28, fontSize: 12 }}
+                      onClick={() => {
+                        onClose();
+                        void onRunRoutine(r.id);
+                      }}
+                    >
+                      立即运行
+                    </button>
+                    <button
+                      type="button"
+                      className="gb-pill-btn"
+                      style={{ height: 28, fontSize: 12, color: "var(--gb-danger)" }}
+                      onClick={() => void onDeleteRoutine(r.id)}
+                    >
+                      删除
+                    </button>
+                  </div>
                 </div>
               ))
             ))}
@@ -792,7 +1146,7 @@ export function GrokOpsModal({
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 500 }}>{entry.summary}</div>
                     <div style={{ fontSize: 11.5, color: "var(--gb-text-2)" }}>
-                      {entry.kind} · {new Date(entry.createdAt).toLocaleString("zh-CN")}
+                      {entry.kind} · {new Date(entry.at).toLocaleString("zh-CN")}
                     </div>
                   </div>
                 </div>
@@ -827,12 +1181,15 @@ export function BotDetailsDrawer({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [shapeIdx, setShapeIdx] = useState(0);
+  const [modelKey, setModelKey] = useState("");
+  const [models, setModels] = useState<ModelInfo[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (bot) {
       setName(bot.name);
       setDescription(bot.description || "");
+      setModelKey(bot.modelProvider && bot.modelId ? `${bot.modelProvider}::${bot.modelId}` : "");
       const current = resolveBlobSpec({
         id: bot.id,
         avatarShape: bot.avatarShape,
@@ -842,7 +1199,13 @@ export function BotDetailsDrawer({
       const idx = GROK_BLOB_PRESETS.findIndex((p) => p.shape === current.shape);
       setShapeIdx(idx >= 0 ? idx : 0);
     }
-  }, [bot?.id, open]);
+    if (open && peer) {
+      void peer
+        .call("models.list", { availableOnly: true })
+        .then(setModels)
+        .catch(() => setModels([]));
+    }
+  }, [bot?.id, open, peer]);
 
   if (!open || !bot) return null;
 
@@ -852,12 +1215,16 @@ export function BotDetailsDrawer({
     if (!peer || !name.trim()) return;
     setSaving(true);
     try {
+      const [modelProvider, modelId] = modelKey ? modelKey.split("::") : [null, null];
       await peer.call("bots.update", {
         botId: bot.id,
         name: name.trim(),
         description: description.trim() || undefined,
         avatarShape: selectedPreset.pibotShape as never,
         avatarColor: selectedPreset.pibotColor as never,
+        modelProvider: modelProvider || null,
+        modelId: modelId || null,
+        ...(modelProvider && modelId ? { thinkingLevel: "off" } : {}),
       });
       onUpdated();
       onClose();
@@ -950,12 +1317,32 @@ export function BotDetailsDrawer({
           <div>
             <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>简介 / 人设</label>
             <textarea
-              rows={4}
+              rows={3}
               className="gb-field"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
+
+          {models.length > 0 && (
+            <div>
+              <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                当前 Bot 专属模型（支持单 Bot 混搭双模型）
+              </label>
+              <select
+                className="gb-field"
+                value={modelKey}
+                onChange={(e) => setModelKey(e.target.value)}
+              >
+                <option value="">跟随全局主力模型</option>
+                {models.map((m) => (
+                  <option key={`bot-${m.provider}::${m.id}`} value={`${m.provider}::${m.id}`}>
+                    {m.provider} / {m.name || m.id}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <button
             type="button"

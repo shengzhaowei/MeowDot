@@ -64,6 +64,16 @@ async function buildServer() {
     target: "node22",
   });
 
+  // Bundle Muse Media Studio (muse-image / muse-video) stdio MCP bridge alongside index.js
+  await esbuild({
+    entryPoints: [join(desktopRoot, "src/web/muse-media-mcp.ts")],
+    outfile: join(outDir, "muse-media-mcp.js"),
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    target: "node22",
+  });
+
   writeFileSync(join(outDir, "package.json"), '{ "type": "module" }\n');
 
   // Copy migrations (storage resolves ../migrations/ relative to out/web-server/index.js)

@@ -1,14 +1,16 @@
-import type { Bot, Group } from "@pibot/protocol";
+import type { Bot, Group, Routine, SidebarEntry, SidebarGroup } from "@pibot/protocol";
 import { type MouseEvent, useMemo, useState } from "react";
 import { BlobAvatar } from "./BlobAvatar.tsx";
 import {
   BellIcon,
+  ChevronRightIcon,
   ClockIcon,
   CopyIcon,
   EditIcon,
   ExternalArrowIcon,
   EyeOffIcon,
   FileListIcon,
+  FolderIcon,
   GridPlusIcon,
   MoreHorizontalIcon,
   PinIcon,
@@ -25,19 +27,49 @@ import {
 
 export type SelectedConversation =
   | { kind: "dm"; botId: string }
-  | { kind: "group"; groupId: string };
+  | { kind: "group"; groupId: string }
+  | { kind: "routine"; routineId: string };
 
 interface SidebarItem {
   key: string;
-  kind: "dm" | "group";
+  kind: "dm" | "group" | "routine";
   id: string;
   name: string;
   sub: string;
+  avatarId: string;
   avatarShape?: string | null;
   avatarColor?: string | null;
   isMain?: boolean;
   unread: boolean;
   pinned: boolean;
+  groupId: string | null;
+  enabled?: boolean;
+}
+
+function describeRoutineShort(routine: Routine): string {
+  const trigger = routine.triggers[0]?.config;
+  let schedule = "定时触发";
+  if (trigger?.kind === "cron") {
+    const parts = trigger.expr.trim().split(/\s+/);
+    if (parts.length === 5) {
+      const [min, hour, dom, mon, dow] = parts;
+      if (dom === "*" && mon === "*") {
+        const hh = String(hour).padStart(2, "0");
+        const mm = String(min).padStart(2, "0");
+        if (hour === "*" && min !== "*") schedule = `每小时 :${mm}`;
+        else if (dow === "*") schedule = `每日 ${hh}:${mm}`;
+        else if (dow === "1-5") schedule = `工作日 ${hh}:${mm}`;
+        else schedule = `每周 ${hh}:${mm}`;
+      } else {
+        schedule = trigger.expr;
+      }
+    }
+  } else if (trigger?.kind === "once") {
+    schedule = "单次任务";
+  } else if (trigger?.kind === "folder") {
+    schedule = "目录监控";
+  }
+  return `${schedule} · ${routine.enabled ? "已开启" : "已暂停"}`;
 }
 
 interface GrokSidebarProps {
@@ -45,6 +77,9 @@ interface GrokSidebarProps {
   onCloseMobile(): void;
   bots: Bot[];
   groups: Group[];
+  routines: Routine[];
+  sidebarGroups: SidebarGroup[];
+  entryByKey: Map<string, SidebarEntry>;
   previews: Record<string, string>;
   unreadKeys: Set<string>;
   pinnedKeys: string[];
@@ -60,9 +95,16 @@ interface GrokSidebarProps {
   onToggleUnread(key: string): void;
   onHideItem(key: string): void;
   onRestoreHidden(): void;
+  onMoveToGroup(key: string, groupId: string | null): void;
+  onCreateGroupForItem(key: string): void;
+  onToggleGroupCollapse(groupId: string, collapsed: boolean): void;
+  onDeleteSidebarGroup(groupId: string): void;
   onRenameItem(target: SelectedConversation): void;
   onDeleteItem(target: SelectedConversation): void;
-  onOpenNewModal(tab?: "bot" | "group" | "templates"): void;
+  onRunRoutine(id: string): void;
+  onToggleRoutine(id: string, enabled: boolean): void;
+  onDeleteRoutine(id: string): void;
+  onOpenNewModal(tab?: "bot" | "group" | "routine" | "templates"): void;
   onOpenConnectApps(): void;
   onOpenSettings(): void;
   onOpenOps(tab: "approvals" | "routines" | "audit"): void;
@@ -74,6 +116,9 @@ export function GrokSidebar({
   onCloseMobile,
   bots,
   groups,
+  routines,
+  sidebarGroups,
+  entryByKey,
   previews,
   unreadKeys,
   pinnedKeys,
@@ -89,8 +134,15 @@ export function GrokSidebar({
   onToggleUnread,
   onHideItem,
   onRestoreHidden,
+  onMoveToGroup,
+  onCreateGroupForItem,
+  onToggleGroupCollapse,
+  onDeleteSidebarGroup,
   onRenameItem,
   onDeleteItem,
+  onRunRoutine,
+  onToggleRoutine,
+  onDeleteRoutine,
   onOpenNewModal,
   onOpenConnectApps,
   onOpenSettings,
@@ -109,23 +161,27 @@ export function GrokSidebar({
 
   const q = query.trim().toLowerCase();
 
-  const { pinnedItems, regularItems } = useMemo(() => {
+  const { pinnedItems, groupedSections, ungroupedItems, routineItems } = useMemo(() => {
     const pinnedSet = new Set(pinnedKeys);
-    const all: SidebarItem[] = [];
+    const botById = new Map(bots.map((b) => [b.id, b]));
+    const allChat: SidebarItem[] = [];
+    const allRoutines: SidebarItem[] = [];
 
     for (const g of groups) {
       if (g.archivedAt) continue;
       const key = `group:${g.id}`;
       if (!q && hiddenKeys.has(key)) continue;
       if (q && !g.name.toLowerCase().includes(q)) continue;
-      all.push({
+      allChat.push({
         key,
         kind: "group",
         id: g.id,
         name: g.name,
         sub: previews[key] || `${g.members.length} 个成员 · 多 Bot 协作群`,
+        avatarId: g.id,
         unread: unreadKeys.has(key),
         pinned: pinnedSet.has(key),
+        groupId: entryByKey.get(key)?.groupId ?? null,
       });
     }
 
@@ -140,21 +196,53 @@ export function GrokSidebar({
       ) {
         continue;
       }
-      all.push({
+      allChat.push({
         key,
         kind: "dm",
         id: b.id,
         name: b.name,
         sub: previews[key] || b.description || "随时向我发消息",
+        avatarId: b.id,
         avatarShape: b.avatarShape,
         avatarColor: b.avatarColor,
         isMain: b.isMain,
         unread: unreadKeys.has(key),
         pinned: pinnedSet.has(key),
+        groupId: entryByKey.get(key)?.groupId ?? null,
       });
     }
 
-    const byKey = new Map(all.map((item) => [item.key, item]));
+    for (const r of routines) {
+      const key = `routine:${r.id}`;
+      if (
+        q &&
+        !r.name.toLowerCase().includes(q) &&
+        !r.instructions.toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      const hostBot = botById.get(r.botId);
+      allRoutines.push({
+        key,
+        kind: "routine",
+        id: r.id,
+        name: r.name,
+        sub: describeRoutineShort(r),
+        avatarId: hostBot?.id || r.id,
+        avatarShape: hostBot?.avatarShape,
+        avatarColor: hostBot?.avatarColor,
+        isMain: hostBot?.isMain,
+        unread: false,
+        pinned: pinnedSet.has(key),
+        groupId: null,
+        enabled: r.enabled,
+      });
+    }
+
+    const byKey = new Map<string, SidebarItem>();
+    for (const item of allChat) byKey.set(item.key, item);
+    for (const item of allRoutines) byKey.set(item.key, item);
+
     const pinned: SidebarItem[] = [];
     if (!q) {
       for (const pk of pinnedKeys) {
@@ -163,32 +251,118 @@ export function GrokSidebar({
       }
     }
     const pinnedDisplayed = new Set(pinned.map((p) => p.key));
-    const regular = all.filter((item) => !pinnedDisplayed.has(item.key));
 
-    return { pinnedItems: pinned, regularItems: regular };
-  }, [bots, groups, previews, unreadKeys, pinnedKeys, hiddenKeys, q]);
+    const validGroupIds = new Set(sidebarGroups.map((g) => g.id));
+    const sortedGroups = [...sidebarGroups].sort((a, b) => a.position - b.position);
+    const itemsByGroup = new Map<string, SidebarItem[]>();
+    const ungrouped: SidebarItem[] = [];
+
+    for (const item of allChat) {
+      if (pinnedDisplayed.has(item.key)) continue;
+      if (!q && item.groupId && validGroupIds.has(item.groupId)) {
+        const bucket = itemsByGroup.get(item.groupId) ?? [];
+        bucket.push(item);
+        itemsByGroup.set(item.groupId, bucket);
+      } else {
+        ungrouped.push(item);
+      }
+    }
+
+    const sections = !q
+      ? sortedGroups.map((g) => ({
+          group: g,
+          items: itemsByGroup.get(g.id) ?? [],
+        }))
+      : [];
+
+    const nonPinnedRoutines = allRoutines.filter((item) => !pinnedDisplayed.has(item.key));
+
+    return {
+      pinnedItems: pinned,
+      groupedSections: sections,
+      ungroupedItems: ungrouped,
+      routineItems: nonPinnedRoutines,
+    };
+  }, [bots, groups, routines, sidebarGroups, entryByKey, previews, unreadKeys, pinnedKeys, hiddenKeys, q]);
 
   const openItemMenu = (item: SidebarItem, e: MouseEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
-    const menuWidth = 204;
-    const menuHeight = 292;
+    const menuWidth = 212;
+    const menuHeight = item.kind === "routine" ? 236 : Math.min(430, 320 + sidebarGroups.length * 32);
     const x = Math.min(window.innerWidth - menuWidth - 10, Math.max(10, rect.right - 16));
     const y = Math.min(window.innerHeight - menuHeight - 10, Math.max(10, rect.top + 6));
     setMenuState({ item, x, y });
   };
 
-  const isSelectedItem = (item: SidebarItem) =>
-    item.kind === "dm"
-      ? selected?.kind === "dm" && selected.botId === item.id
-      : selected?.kind === "group" && selected.groupId === item.id;
+  const isSelectedItem = (item: SidebarItem) => {
+    if (item.kind === "dm") return selected?.kind === "dm" && selected.botId === item.id;
+    if (item.kind === "group") return selected?.kind === "group" && selected.groupId === item.id;
+    return selected?.kind === "routine" && selected.routineId === item.id;
+  };
 
   const selectItem = (item: SidebarItem) => {
-    onSelect(
-      item.kind === "dm" ? { kind: "dm", botId: item.id } : { kind: "group", groupId: item.id },
-    );
+    if (item.kind === "dm") onSelect({ kind: "dm", botId: item.id });
+    else if (item.kind === "group") onSelect({ kind: "group", groupId: item.id });
+    else onSelect({ kind: "routine", routineId: item.id });
     onCloseMobile();
+  };
+
+  const renderRow = (item: SidebarItem) => {
+    const active = isSelectedItem(item);
+    const isMenuTarget = menuState?.item.key === item.key;
+    return (
+      <div
+        key={item.key}
+        className="gb-row-wrap"
+        data-menu-open={isMenuTarget}
+        onContextMenu={(e) => openItemMenu(item, e)}
+      >
+        <button
+          type="button"
+          className="gb-row"
+          data-active={active}
+          onClick={() => selectItem(item)}
+        >
+          <div style={{ position: "relative", flexShrink: 0 }}>
+            {item.kind === "group" ? (
+              <BlobAvatar id={item.avatarId} shapeOverride="ringo" size={48} />
+            ) : (
+              <BlobAvatar
+                id={item.avatarId}
+                avatarShape={item.avatarShape}
+                avatarColor={item.avatarColor}
+                isMain={item.isMain}
+                size={48}
+              />
+            )}
+            {item.kind === "routine" && (
+              <span
+                className="gb-routine-badge"
+                data-paused={item.enabled === false}
+                title={item.enabled === false ? "定时任务已暂停" : "定时任务运行中"}
+              >
+                <ClockIcon size={10} />
+              </span>
+            )}
+          </div>
+          <div className="gb-row-body">
+            <div className="gb-row-title">{item.name}</div>
+            <div className="gb-row-sub">{item.sub}</div>
+          </div>
+          {item.unread && <span className="gb-unread-dot" />}
+        </button>
+        <button
+          type="button"
+          className="gb-row-more"
+          onClick={(e) => openItemMenu(item, e)}
+          title="更多操作"
+        >
+          <MoreHorizontalIcon size={16} />
+        </button>
+      </div>
+    );
   };
 
   return (
@@ -215,7 +389,7 @@ export function GrokSidebar({
               setSearchOpen((v) => !v);
               if (searchOpen) setQuery("");
             }}
-            title="搜索 Bot 或群聊"
+            title="搜索 Bot、群聊或定时任务"
           >
             <SearchIcon size={16} />
           </button>
@@ -223,7 +397,7 @@ export function GrokSidebar({
             type="button"
             className="gb-icon-circle"
             onClick={() => onOpenNewModal("bot")}
-            title="新建 Bot 或协作群"
+            title="新建 Bot、定时任务或协作群"
           >
             <PlusIcon size={17} />
           </button>
@@ -236,12 +410,12 @@ export function GrokSidebar({
               className="gb-search-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索 Bot 或群聊…"
+              placeholder="搜索 Bot、群聊或定时任务…"
             />
           </div>
         )}
 
-        {/* Top Pinned 3-Column Grid (ONLY shown for explicitly pinned items!) */}
+        {/* Top Pinned 3-Column Grid (ONLY shown for explicitly pinned items) */}
         {pinnedItems.length > 0 && (
           <div className="gb-pin-grid">
             {pinnedItems.map((item) => {
@@ -260,19 +434,29 @@ export function GrokSidebar({
                     data-active={active}
                     onClick={() => selectItem(item)}
                   >
-                    {item.kind === "dm" ? (
-                      <BlobAvatar
-                        id={item.id}
-                        avatarShape={item.avatarShape}
-                        avatarColor={item.avatarColor}
-                        isMain={item.isMain}
-                        size={62}
-                        interactive
-                        showAura
-                      />
-                    ) : (
-                      <BlobAvatar id={item.id} shapeOverride="ringo" size={62} interactive showAura />
-                    )}
+                    <div style={{ position: "relative" }}>
+                      {item.kind === "group" ? (
+                        <BlobAvatar id={item.avatarId} shapeOverride="ringo" size={62} interactive showAura />
+                      ) : (
+                        <BlobAvatar
+                          id={item.avatarId}
+                          avatarShape={item.avatarShape}
+                          avatarColor={item.avatarColor}
+                          isMain={item.isMain}
+                          size={62}
+                          interactive
+                          showAura
+                        />
+                      )}
+                      {item.kind === "routine" && (
+                        <span
+                          className="gb-routine-badge"
+                          data-paused={item.enabled === false}
+                        >
+                          <ClockIcon size={11} />
+                        </span>
+                      )}
+                    </div>
                     <span className="gb-pin-name">{item.name}</span>
                   </button>
                   {item.unread && <span className="gb-pin-unread" />}
@@ -290,54 +474,67 @@ export function GrokSidebar({
           </div>
         )}
 
-        {/* Scrollable Bot & Group Conversation List */}
+        {/* Scrollable Bot, Folder & Routine List */}
         <div className="gb-list">
-          {regularItems.map((item) => {
-            const active = isSelectedItem(item);
-            const isMenuTarget = menuState?.item.key === item.key;
-            return (
-              <div
-                key={item.key}
-                className="gb-row-wrap"
-                data-menu-open={isMenuTarget}
-                onContextMenu={(e) => openItemMenu(item, e)}
-              >
+          {/* Collapsible Server-Backed Folders */}
+          {groupedSections.map(({ group, items }) => (
+            <div key={group.id} className="gb-folder-section">
+              <div className="gb-folder-header">
                 <button
                   type="button"
-                  className="gb-row"
-                  data-active={active}
-                  onClick={() => selectItem(item)}
+                  className="gb-folder-toggle"
+                  onClick={() => onToggleGroupCollapse(group.id, !group.collapsed)}
                 >
-                  {item.kind === "dm" ? (
-                    <BlobAvatar
-                      id={item.id}
-                      avatarShape={item.avatarShape}
-                      avatarColor={item.avatarColor}
-                      isMain={item.isMain}
-                      size={48}
-                    />
-                  ) : (
-                    <BlobAvatar id={item.id} shapeOverride="ringo" size={48} />
-                  )}
-                  <div className="gb-row-body">
-                    <div className="gb-row-title">{item.name}</div>
-                    <div className="gb-row-sub">{item.sub}</div>
-                  </div>
-                  {item.unread && <span className="gb-unread-dot" />}
+                  <ChevronRightIcon
+                    size={13}
+                    style={{
+                      transform: group.collapsed ? "rotate(0deg)" : "rotate(90deg)",
+                      transition: "transform 130ms ease",
+                    }}
+                  />
+                  <FolderIcon size={13} />
+                  <span className="gb-folder-name">{group.name}</span>
+                  <span className="gb-folder-count">{items.length}</span>
                 </button>
                 <button
                   type="button"
-                  className="gb-row-more"
-                  onClick={(e) => openItemMenu(item, e)}
-                  title="更多操作（置顶 / 重命名 / 删除）"
+                  className="gb-folder-del"
+                  onClick={() => onDeleteSidebarGroup(group.id)}
+                  title="解散分组"
                 >
-                  <MoreHorizontalIcon size={16} />
+                  <TrashIcon size={12} />
                 </button>
               </div>
-            );
-          })}
+              {!group.collapsed && items.map(renderRow)}
+            </div>
+          ))}
 
-          {regularItems.length === 0 && pinnedItems.length <= 1 && !q && (
+          {/* Ungrouped DMs & Groups */}
+          {ungroupedItems.map(renderRow)}
+
+          {/* First-Class Scheduled Routine Bots Section */}
+          {routineItems.length > 0 && (
+            <div className="gb-routine-section">
+              <div className="gb-section-head">
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <ClockIcon size={12} />
+                  <span>定时任务</span>
+                  <span className="gb-folder-count">{routineItems.length}</span>
+                </span>
+                <button
+                  type="button"
+                  className="gb-section-add"
+                  onClick={() => onOpenNewModal("routine")}
+                  title="新建定时任务"
+                >
+                  <PlusIcon size={13} />
+                </button>
+              </div>
+              {routineItems.map(renderRow)}
+            </div>
+          )}
+
+          {ungroupedItems.length === 0 && groupedSections.length === 0 && pinnedItems.length <= 1 && !q && (
             <button
               type="button"
               className="gb-row"
@@ -370,7 +567,7 @@ export function GrokSidebar({
           )}
         </div>
 
-        {/* Floating Row Action Popover (Exact match to Screenshot 2) */}
+        {/* Floating Row Action Popover */}
         {menuState && (
           <>
             <div
@@ -383,7 +580,7 @@ export function GrokSidebar({
             />
             <div
               className="gb-context-menu"
-              style={{ left: menuState.x, top: menuState.y }}
+              style={{ left: menuState.x, top: menuState.y, width: 206 }}
             >
               <button
                 type="button"
@@ -399,109 +596,233 @@ export function GrokSidebar({
                 </span>
               </button>
 
-              <button
-                type="button"
-                className="gb-popover-item"
-                onClick={() => {
-                  onToggleUnread(menuState.item.key);
-                  setMenuState(null);
-                }}
-              >
-                <span className="gb-popover-left">
-                  <BellIcon size={15} />
-                  <span>{menuState.item.unread ? "标为已读" : "标为未读"}</span>
-                </span>
-              </button>
+              {menuState.item.kind === "routine" ? (
+                <>
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      const id = menuState.item.id;
+                      setMenuState(null);
+                      onRunRoutine(id);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <SparkleIcon size={15} />
+                      <span>立即运行</span>
+                    </span>
+                  </button>
 
-              <button
-                type="button"
-                className="gb-popover-item"
-                onClick={() => {
-                  const targetPath =
-                    menuState.item.kind === "dm"
-                      ? `/bot/${encodeURIComponent(menuState.item.id)}`
-                      : `/group/${encodeURIComponent(menuState.item.id)}`;
-                  window.open(`${window.location.origin}${targetPath}`, "_blank", "noopener,noreferrer");
-                  setMenuState(null);
-                }}
-              >
-                <span className="gb-popover-left">
-                  <ExternalArrowIcon size={15} />
-                  <span>新窗口</span>
-                </span>
-              </button>
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      const id = menuState.item.id;
+                      const nextEnabled = menuState.item.enabled === false;
+                      setMenuState(null);
+                      onToggleRoutine(id, nextEnabled);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <ClockIcon size={15} />
+                      <span>{menuState.item.enabled === false ? "开启定时" : "暂停定时"}</span>
+                    </span>
+                  </button>
 
-              <div className="gb-popover-divider" />
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      const targetPath = `/routine/${encodeURIComponent(menuState.item.id)}`;
+                      window.open(`${window.location.origin}${targetPath}`, "_blank", "noopener,noreferrer");
+                      setMenuState(null);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <ExternalArrowIcon size={15} />
+                      <span>新窗口</span>
+                    </span>
+                  </button>
 
-              {menuState.item.kind === "dm" && (
-                <button
-                  type="button"
-                  className="gb-popover-item"
-                  onClick={() => {
-                    onRenameItem({ kind: "dm", botId: menuState.item.id });
-                    setMenuState(null);
-                  }}
-                >
-                  <span className="gb-popover-left">
-                    <EditIcon size={15} />
-                    <span>重命名 / 换造型</span>
-                  </span>
-                </button>
+                  <div className="gb-popover-divider" />
+
+                  <button
+                    type="button"
+                    className="gb-popover-item gb-context-danger"
+                    onClick={() => {
+                      const id = menuState.item.id;
+                      setMenuState(null);
+                      onDeleteRoutine(id);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <TrashIcon size={15} />
+                      <span>删除定时任务</span>
+                    </span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      onToggleUnread(menuState.item.key);
+                      setMenuState(null);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <BellIcon size={15} />
+                      <span>{menuState.item.unread ? "标为已读" : "标为未读"}</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      const targetPath =
+                        menuState.item.kind === "dm"
+                          ? `/bot/${encodeURIComponent(menuState.item.id)}`
+                          : `/group/${encodeURIComponent(menuState.item.id)}`;
+                      window.open(`${window.location.origin}${targetPath}`, "_blank", "noopener,noreferrer");
+                      setMenuState(null);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <ExternalArrowIcon size={15} />
+                      <span>新窗口</span>
+                    </span>
+                  </button>
+
+                  <div className="gb-popover-divider" />
+
+                  {sidebarGroups
+                    .filter((g) => g.id !== menuState.item.groupId)
+                    .slice(0, 4)
+                    .map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        className="gb-popover-item"
+                        onClick={() => {
+                          onMoveToGroup(menuState.item.key, g.id);
+                          setMenuState(null);
+                        }}
+                      >
+                        <span className="gb-popover-left">
+                          <FolderIcon size={15} />
+                          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            移至「{g.name}」
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+
+                  {menuState.item.groupId && (
+                    <button
+                      type="button"
+                      className="gb-popover-item"
+                      onClick={() => {
+                        onMoveToGroup(menuState.item.key, null);
+                        setMenuState(null);
+                      }}
+                    >
+                      <span className="gb-popover-left">
+                        <FolderIcon size={15} />
+                        <span>移出分组</span>
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      const key = menuState.item.key;
+                      setMenuState(null);
+                      onCreateGroupForItem(key);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <FolderIcon size={15} />
+                      <span>移至新分组…</span>
+                    </span>
+                  </button>
+
+                  <div className="gb-popover-divider" />
+
+                  {menuState.item.kind === "dm" && (
+                    <button
+                      type="button"
+                      className="gb-popover-item"
+                      onClick={() => {
+                        onRenameItem({ kind: "dm", botId: menuState.item.id });
+                        setMenuState(null);
+                      }}
+                    >
+                      <span className="gb-popover-left">
+                        <EditIcon size={15} />
+                        <span>重命名 / 换造型</span>
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(menuState.item.id);
+                      setCopiedId(menuState.item.id);
+                      setTimeout(() => setCopiedId(null), 1500);
+                      setMenuState(null);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <CopyIcon size={15} />
+                      <span>{copiedId === menuState.item.id ? "已复制 ID" : "复制对话 ID"}</span>
+                    </span>
+                  </button>
+
+                  <div className="gb-popover-divider" />
+
+                  <button
+                    type="button"
+                    className="gb-popover-item"
+                    onClick={() => {
+                      onHideItem(menuState.item.key);
+                      setMenuState(null);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <EyeOffIcon size={15} />
+                      <span>从侧边栏隐藏</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="gb-popover-item gb-context-danger"
+                    disabled={Boolean(menuState.item.isMain)}
+                    style={menuState.item.isMain ? { opacity: 0.4, cursor: "not-allowed" } : undefined}
+                    title={menuState.item.isMain ? "主 Bot 不可删除" : "删除该对话"}
+                    onClick={() => {
+                      if (menuState.item.isMain) return;
+                      const target: SelectedConversation =
+                        menuState.item.kind === "dm"
+                          ? { kind: "dm", botId: menuState.item.id }
+                          : { kind: "group", groupId: menuState.item.id };
+                      setMenuState(null);
+                      onDeleteItem(target);
+                    }}
+                  >
+                    <span className="gb-popover-left">
+                      <TrashIcon size={15} />
+                      <span>删除</span>
+                    </span>
+                  </button>
+                </>
               )}
-
-              <button
-                type="button"
-                className="gb-popover-item"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(menuState.item.id);
-                  setCopiedId(menuState.item.id);
-                  setTimeout(() => setCopiedId(null), 1500);
-                  setMenuState(null);
-                }}
-              >
-                <span className="gb-popover-left">
-                  <CopyIcon size={15} />
-                  <span>{copiedId === menuState.item.id ? "已复制 ID" : "复制对话 ID"}</span>
-                </span>
-              </button>
-
-              <div className="gb-popover-divider" />
-
-              <button
-                type="button"
-                className="gb-popover-item"
-                onClick={() => {
-                  onHideItem(menuState.item.key);
-                  setMenuState(null);
-                }}
-              >
-                <span className="gb-popover-left">
-                  <EyeOffIcon size={15} />
-                  <span>从侧边栏隐藏</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className="gb-popover-item gb-context-danger"
-                disabled={Boolean(menuState.item.isMain)}
-                style={menuState.item.isMain ? { opacity: 0.4, cursor: "not-allowed" } : undefined}
-                title={menuState.item.isMain ? "主 Bot 不可删除" : "删除该对话"}
-                onClick={() => {
-                  if (menuState.item.isMain) return;
-                  const target: SelectedConversation =
-                    menuState.item.kind === "dm"
-                      ? { kind: "dm", botId: menuState.item.id }
-                      : { kind: "group", groupId: menuState.item.id };
-                  setMenuState(null);
-                  onDeleteItem(target);
-                }}
-              >
-                <span className="gb-popover-left">
-                  <TrashIcon size={15} />
-                  <span>删除</span>
-                </span>
-              </button>
             </div>
           </>
         )}
@@ -575,8 +896,9 @@ export function GrokSidebar({
                 >
                   <span className="gb-popover-left">
                     <ClockIcon size={15} />
-                    <span>例行任务</span>
+                    <span>定时任务</span>
                   </span>
+                  {routines.length > 0 && <span className="gb-badge">{routines.length}</span>}
                 </button>
 
                 <button
@@ -590,6 +912,20 @@ export function GrokSidebar({
                   <span className="gb-popover-left">
                     <FileListIcon size={15} />
                     <span>操作记录</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="gb-popover-item"
+                  onClick={() => {
+                    setAccountOpen(false);
+                    onOpenNewModal("routine");
+                  }}
+                >
+                  <span className="gb-popover-left">
+                    <PlusIcon size={15} />
+                    <span>新建定时任务</span>
                   </span>
                 </button>
 

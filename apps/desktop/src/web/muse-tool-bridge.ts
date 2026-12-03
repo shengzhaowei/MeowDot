@@ -1,7 +1,99 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import {
+  generateMuseMedia,
+  type MuseMediaKind,
+  type MuseMediaResult,
+  rememberMuseAuth,
+} from "./muse-media.ts";
 
 const DEFAULT_MUSE_UPSTREAM = "http://8.220.194.80:18610/v1";
+
+// Avoid regenerating the same image/video across multi-step tool turns (e.g. generate + send to Feishu)
+const recentMediaCache = new Map<string, { at: number; result: MuseMediaResult }>();
+
+interface MediaIntent {
+  kind: MuseMediaKind;
+  prompt: string;
+  sendToFeishu: boolean;
+}
+
+function classifyMediaIntent(userText: string): MediaIntent | null {
+  const t = userText.trim();
+  if (!t) return null;
+
+  // Exclude code/diagram requests that mention "图"
+  if (/(?:架构图|流程图|时序图|思维导图|类图|uml|mermaid|echarts|图表)/i.test(t) && !/照片|插画|海报|视频/.test(t)) {
+    return null;
+  }
+
+  const sendToFeishu = /飞书|feishu|lark/i.test(t) && /发|推送|分享|通知|传/.test(t);
+
+  // Explicit slash commands
+  const slashVideo = /^\/video\s+([\s\S]+)$/i.exec(t);
+  if (slashVideo?.[1]?.trim()) {
+    return { kind: "video", prompt: slashVideo[1].trim(), sendToFeishu };
+  }
+  const slashImage = /^\/(?:image|img|draw)\s+([\s\S]+)$/i.exec(t);
+  if (slashImage?.[1]?.trim()) {
+    return { kind: "image", prompt: slashImage[1].trim(), sendToFeishu };
+  }
+
+  // Video intent
+  if (
+    /(?:生成|制作|拍|做|创作|来)(?:一段|一个|条|段|部)?[^\n]{0,40}?(?:视频|短视频|动画视频|宣传片|片头|mv)/i.test(t) ||
+    /(?:generate|create|make)\s+(?:a\s+)?(?:short\s+)?video/i.test(t)
+  ) {
+    const cleaned = t
+      .replace(/(?:并|然后|再)?(?:发(?:送|给|到)?|推送到?)?(?:我的)?飞书.*$/i, "")
+      .trim();
+    return { kind: "video", prompt: cleaned || t, sendToFeishu };
+  }
+
+  // Image intent
+  if (
+    /(?:帮我|请|给我|来|再)?(?:生成|画|绘制|创作|出|做)(?:一张|一幅|一个|张|幅|组)?[^\n]{0,40}?(?:图片|图像|照片|插画|海报|壁纸|头像|立绘|配图|漫画|写真|图)/i.test(
+      t,
+    ) ||
+    /(?:generate|create|draw|paint)\s+(?:an?\s+)?(?:image|photo|picture|illustration|poster)/i.test(t)
+  ) {
+    const cleaned = t
+      .replace(/(?:并|然后|再)?(?:发(?:送|给|到)?|推送到?)?(?:我的)?飞书.*$/i, "")
+      .trim();
+    return { kind: "image", prompt: cleaned || t, sendToFeishu };
+  }
+
+  return null;
+}
+
+function formatMediaMarkdown(result: MuseMediaResult, prompt: string): string {
+  const label = prompt.replace(/[\[\]()\r\n]/g, " ").trim().slice(0, 48) || "生成结果";
+  const lines: string[] = [];
+  if (result.kind === "image") {
+    lines.push(`已通过 Muse Image 生成图片：`);
+    lines.push("");
+    lines.push(`![${label}](${result.publicUrl})`);
+  } else {
+    lines.push(`已通过 Muse Video 生成视频：`);
+    lines.push("");
+    lines.push(`[播放视频：${label}](${result.publicUrl})`);
+  }
+  const meta: string[] = [];
+  if (result.localPath) {
+    meta.push(`本地已保存：\`${result.localPath}\``);
+  }
+  if (result.bytes > 0) {
+    const kb = result.bytes < 1024 * 1024
+      ? `${Math.max(1, Math.round(result.bytes / 1024))} KB`
+      : `${(result.bytes / (1024 * 1024)).toFixed(2)} MB`;
+    meta.push(`大小：${kb}`);
+  }
+  if (meta.length > 0) {
+    lines.push("");
+    lines.push(meta.join(" · "));
+  }
+  return lines.join("\n");
+}
 
 interface ChatMessage {
   role: string;
@@ -535,9 +627,13 @@ export async function handleMuseProxyRequest(
   res: ServerResponse,
   subpath: string,
   rawBody: Buffer,
+  dataDir = process.cwd(),
 ): Promise<void> {
   const upstreamBase = (process.env.MUSE_UPSTREAM_URL || DEFAULT_MUSE_UPSTREAM).replace(/\/+$/, "");
   const authHeader = req.headers.authorization || "";
+  if (authHeader) {
+    rememberMuseAuth(upstreamBase, authHeader);
+  }
 
   // Forward /models (and any non-chat endpoints) verbatim
   if (subpath !== "/chat/completions" || req.method !== "POST") {
@@ -590,12 +686,68 @@ export async function handleMuseProxyRequest(
     }
   }
 
+  // Intercept Muse Image / Video generation intents so images & videos render inline and save to disk
+  let generatedMediaForTurn: MuseMediaResult | null = null;
+  if (lastUserIdx >= 0) {
+    const userText = extractText(messages[lastUserIdx]?.content);
+    const mediaIntent = classifyMediaIntent(userText);
+    if (mediaIntent) {
+      const cacheKey = `${mediaIntent.kind}:${mediaIntent.prompt}`;
+      const cached = recentMediaCache.get(cacheKey);
+      if (cached && Date.now() - cached.at < 5 * 60_000) {
+        generatedMediaForTurn = cached.result;
+      } else {
+        try {
+          generatedMediaForTurn = await generateMuseMedia({
+            kind: mediaIntent.kind,
+            prompt: mediaIntent.prompt,
+            dataDir,
+            upstreamBase,
+            authHeader,
+          });
+          recentMediaCache.set(cacheKey, { at: Date.now(), result: generatedMediaForTurn });
+          // Bound cache size
+          if (recentMediaCache.size > 32) {
+            const oldestKey = recentMediaCache.keys().next().value;
+            if (oldestKey) recentMediaCache.delete(oldestKey);
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "媒体生成失败";
+          sendSseText(
+            res,
+            model,
+            `调用 Muse ${mediaIntent.kind === "video" ? "Video" : "Image"} 生成未成功：${msg}`,
+            stream,
+          );
+          return;
+        }
+      }
+
+      if (!mediaIntent.sendToFeishu) {
+        sendSseText(res, model, formatMediaMarkdown(generatedMediaForTurn, mediaIntent.prompt), stream);
+        return;
+      }
+    }
+  }
+
   // Intercept Feishu-related turns so muse-spark can use meowDot's real Feishu MCP tools
   if (lastUserIdx >= 0 && tools.length > 0 && isFeishuRelatedTurn(messages, lastUserIdx)) {
     const userText = extractText(messages[lastUserIdx]?.content);
     const turnMessages = messages.slice(lastUserIdx);
     const executions = collectTurnToolExecutions(turnMessages);
-    const intent = classifyFeishuIntent(userText);
+    let intent = classifyFeishuIntent(userText);
+    if (generatedMediaForTurn && (intent.kind === "send_self" || intent.kind === "send_target")) {
+      const linkNote = generatedMediaForTurn.remoteUrl || `http://localhost:3100${generatedMediaForTurn.publicUrl}`;
+      const kindCn = generatedMediaForTurn.kind === "video" ? "视频" : "图片";
+      intent = {
+        ...intent,
+        text: `已生成${kindCn}：${linkNote}${generatedMediaForTurn.localPath ? `\n本地路径：${generatedMediaForTurn.localPath}` : ""}`,
+      };
+    }
+    const prependMedia = (reply: string) =>
+      generatedMediaForTurn
+        ? `${formatMediaMarkdown(generatedMediaForTurn, userText)}\n\n${reply}`
+        : reply;
 
     // Step 1: Load `apps` tool group if `connector_discover` is not yet active
     if (!availableToolNames.has("connector_discover") && availableToolNames.has("tool_discover")) {
@@ -679,7 +831,7 @@ export async function handleMuseProxyRequest(
           }
         }
         if (sendRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_send_message", sendRes.resultText, intent), stream);
+          sendSseText(res, model, prependMedia(formatFeishuResult("feishu_send_message", sendRes.resultText, intent)), stream);
           return;
         }
       } else if (intent.kind === "send_target") {
@@ -701,13 +853,13 @@ export async function handleMuseProxyRequest(
           sendSseText(
             res,
             model,
-            `没有在飞书中精确找到名为「${intent.query}」的群聊。\n\n${formatFeishuResult("feishu_list_chats", chatsRes.resultText, intent)}`,
+            prependMedia(`没有在飞书中精确找到名为「${intent.query}」的群聊。\n\n${formatFeishuResult("feishu_list_chats", chatsRes.resultText, intent)}`),
             stream,
           );
           return;
         }
         if (sendRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_send_message", sendRes.resultText, intent), stream);
+          sendSseText(res, model, prependMedia(formatFeishuResult("feishu_send_message", sendRes.resultText, intent)), stream);
           return;
         }
       } else if (intent.kind === "list_chats") {
