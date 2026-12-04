@@ -847,11 +847,7 @@ const ChatMessageRow = memo(
             style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}
           >
             {safeContent && <div className="gb-msg-user">{safeContent}</div>}
-            <MessageAttachmentsStrip
-              peer={peer}
-              messageId={msg.id}
-              attachments={msg.attachments}
-            />
+            <MessageAttachmentsStrip peer={peer} messageId={msg.id} attachments={msg.attachments} />
           </div>
         ) : msg.role === "error" ? (
           <div className="gb-msg-bot-wrap">
@@ -870,17 +866,13 @@ const ChatMessageRow = memo(
 
             {toolRecords.length > 0 && <ToolStepsTimeline records={toolRecords} />}
 
-            {bubbles.map((chunk, bIdx) => (
-              <div key={bIdx} className="gb-msg-bot">
+            {bubbles.map((chunk) => (
+              <div key={chunk} className="gb-msg-bot">
                 <GrokMarkdown content={chunk} />
               </div>
             ))}
 
-            <MessageAttachmentsStrip
-              peer={peer}
-              messageId={msg.id}
-              attachments={msg.attachments}
-            />
+            <MessageAttachmentsStrip peer={peer} messageId={msg.id} attachments={msg.attachments} />
 
             {needsConnectAction && (
               <button

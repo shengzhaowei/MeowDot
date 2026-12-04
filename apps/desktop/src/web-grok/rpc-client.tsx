@@ -1,12 +1,6 @@
 import { disposeChatControllers } from "@pibot/client-core";
-import {
-  type Events,
-  type Methods,
-  type Peer,
-  RpcError,
-  RpcErrorCodes,
-} from "@pibot/protocol";
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { type Events, type Methods, type Peer, RpcError, RpcErrorCodes } from "@pibot/protocol";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { decodeWire, encodeWire } from "../web/wire.ts";
 
 export type GrokPeer = Peer<typeof Methods, typeof Events>;
