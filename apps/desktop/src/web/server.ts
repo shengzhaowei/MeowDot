@@ -155,7 +155,9 @@ class WebBrainPortMux {
         if (pending) {
           clearTimeout(pending.timer);
           this.hostPrompts.delete(msg.requestId);
-          pending.resolve(typeof msg.value === "string" && msg.value.trim() ? msg.value.trim() : null);
+          pending.resolve(
+            typeof msg.value === "string" && msg.value.trim() ? msg.value.trim() : null,
+          );
         }
         return;
       }
@@ -239,7 +241,9 @@ class WebBrainPortMux {
         timer,
       });
       signal?.addEventListener("abort", onAbort, { once: true });
-      target.send(encodeWire({ __pibot_web_host__: true, action: "pickFolder", requestId, defaultPath }));
+      target.send(
+        encodeWire({ __pibot_web_host__: true, action: "pickFolder", requestId, defaultPath }),
+      );
     });
   }
 
@@ -408,11 +412,19 @@ async function main() {
     if (mainBot) {
       const nextName = mainBot.name === "Pi" || mainBot.name === "Pi Bot" ? "meowDot" : undefined;
       const oldPrompt = mainBot.systemPrompt || "";
-      const hasLegacyPiPrompt = /你是\s*Pi[，,]|Pi\s*Bot|You are Pi,\s*the main Bot/i.test(oldPrompt);
+      const hasLegacyPiPrompt = /你是\s*Pi[，,]|Pi\s*Bot|You are Pi,\s*the main Bot/i.test(
+        oldPrompt,
+      );
       const nextPrompt = hasLegacyPiPrompt
         ? oldPrompt
-            .replace(/你是\s*Pi[，,]\s*Pi\s*Bot\s*的主\s*Bot/g, "你是 meowDot，用户的专属个人 AI 助手")
-            .replace(/You are Pi,\s*the main Bot of Pi Bot/gi, "You are meowDot, the user's personal AI assistant")
+            .replace(
+              /你是\s*Pi[，,]\s*Pi\s*Bot\s*的主\s*Bot/g,
+              "你是 meowDot，用户的专属个人 AI 助手",
+            )
+            .replace(
+              /You are Pi,\s*the main Bot of Pi Bot/gi,
+              "You are meowDot, the user's personal AI assistant",
+            )
             .replace(/Pi\s*Bot/gi, "meowDot")
         : undefined;
       if (nextName || nextPrompt) {
@@ -434,7 +446,9 @@ async function main() {
       const current = (await mux.callInternal("settings.get")) as { onboardingCompleted?: boolean };
       if (!current?.onboardingCompleted) {
         await mux.callInternal("settings.set", { onboardingCompleted: true });
-        console.log("[meowDot Web] 已跳过首次配置引导页，打开即可直接进入主工作台（可在左下角设置中配置模型）");
+        console.log(
+          "[meowDot Web] 已跳过首次配置引导页，打开即可直接进入主工作台（可在左下角设置中配置模型）",
+        );
       }
     } catch (err) {
       console.warn("[meowDot Web] 自动跳过引导页失败（将展示默认欢迎流程）:", err);
@@ -515,7 +529,11 @@ async function main() {
       }
       const mediaDir = getMediaDir(dataDir);
       const filePath = resolve(mediaDir, filename);
-      if (!filePath.startsWith(mediaDir) || !existsSync(filePath) || statSync(filePath).isDirectory()) {
+      if (
+        !filePath.startsWith(mediaDir) ||
+        !existsSync(filePath) ||
+        statSync(filePath).isDirectory()
+      ) {
         res.writeHead(404);
         res.end("Media not found");
         return;
@@ -676,10 +694,7 @@ async function main() {
           const appId = String(body.appId || "").trim();
           const appSecret = String(body.appSecret || "").trim();
           const rawDomain = String(body.domain || "https://open.feishu.cn").trim();
-          const allowedDomains = new Set([
-            "https://open.feishu.cn",
-            "https://open.larksuite.com",
-          ]);
+          const allowedDomains = new Set(["https://open.feishu.cn", "https://open.larksuite.com"]);
           const domain = allowedDomains.has(rawDomain) ? rawDomain : "https://open.feishu.cn";
           if (!appId || !appSecret) {
             res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });

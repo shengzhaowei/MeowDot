@@ -16,7 +16,9 @@ const PROTOCOL_VERSION = "2024-11-05";
 const MODE = (process.env.FEISHU_MODE || "cli").trim(); // "cli" | "direct"
 const APP_ID = (process.env.FEISHU_APP_ID || "").trim();
 const APP_SECRET = (process.env.FEISHU_APP_SECRET || "").trim();
-const RAW_DOMAIN = (process.env.FEISHU_DOMAIN || "https://open.feishu.cn").trim().replace(/\/+$/, "");
+const RAW_DOMAIN = (process.env.FEISHU_DOMAIN || "https://open.feishu.cn")
+  .trim()
+  .replace(/\/+$/, "");
 const BASE_URL = RAW_DOMAIN.startsWith("http") ? RAW_DOMAIN : `https://${RAW_DOMAIN}`;
 
 function resolveLarkCli(): string | null {
@@ -168,7 +170,9 @@ async function getTenantAccessToken(): Promise<string> {
     expire?: number;
   };
   if (!res.ok || data.code !== 0 || !data.tenant_access_token) {
-    throw new Error(`飞书鉴权失败 (code=${data.code ?? res.status}): ${data.msg || res.statusText}`);
+    throw new Error(
+      `飞书鉴权失败 (code=${data.code ?? res.status}): ${data.msg || res.statusText}`,
+    );
   }
   cachedToken = { token: data.tenant_access_token, expiresAt: now + (data.expire ?? 7200) * 1000 };
   return cachedToken.token;
@@ -188,12 +192,17 @@ async function feishuApi(
   }
   const res = await fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json; charset=utf-8" },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json; charset=utf-8",
+    },
     ...(options?.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
   const payload = (await res.json()) as { code?: number; msg?: string; data?: unknown };
   if (!res.ok || payload.code !== 0) {
-    throw new Error(`飞书接口错误 code=${payload.code ?? res.status}: ${payload.msg || res.statusText}`);
+    throw new Error(
+      `飞书接口错误 code=${payload.code ?? res.status}: ${payload.msg || res.statusText}`,
+    );
   }
   return payload.data ?? payload;
 }
@@ -225,7 +234,8 @@ const CLI_TOOLS: McpToolDef[] = [
       properties: {
         name: {
           type: "string",
-          description: "可选技能名（例如 lark-im、lark-base、lark-calendar）；留空则列出全部 27 个技能",
+          description:
+            "可选技能名（例如 lark-im、lark-base、lark-calendar）；留空则列出全部 27 个技能",
         },
       },
     },
@@ -268,9 +278,16 @@ const CLI_TOOLS: McpToolDef[] = [
       type: "object",
       required: ["receive_id", "text"],
       properties: {
-        receive_id: { type: "string", description: "目标 chat_id（oc_ 开头）或用户 open_id（ou_ 开头）" },
+        receive_id: {
+          type: "string",
+          description: "目标 chat_id（oc_ 开头）或用户 open_id（ou_ 开头）",
+        },
         text: { type: "string", description: "消息文本内容" },
-        as: { type: "string", enum: ["user", "bot"], description: "以个人身份(user)还是机器人(bot)发送" },
+        as: {
+          type: "string",
+          enum: ["user", "bot"],
+          description: "以个人身份(user)还是机器人(bot)发送",
+        },
       },
     },
   },
@@ -343,7 +360,7 @@ const CLI_TOOLS: McpToolDef[] = [
     name: "feishu_cli_read",
     title: "执行只读飞书 CLI 命令（全 200+ 接口）",
     description:
-      "万能只读 lark-cli 通道，覆盖 im/docs/wiki/drive/base/sheets/slides/calendar/vc/minutes/note/task/approval/mail/contact/okr/schema/api。先跑 [\"<domain>\", \"--help\"] 或 [\"schema\", \"<method>\"]，再调用对应 +shortcut。",
+      '万能只读 lark-cli 通道，覆盖 im/docs/wiki/drive/base/sheets/slides/calendar/vc/minutes/note/task/approval/mail/contact/okr/schema/api。先跑 ["<domain>", "--help"] 或 ["schema", "<method>"]，再调用对应 +shortcut。',
     readOnlyHint: true,
     inputSchema: {
       type: "object",
@@ -464,7 +481,8 @@ async function executeCliTool(name: string, args: Record<string, unknown>): Prom
     }
     case "feishu_calendar_agenda": {
       const cliArgs = ["calendar", "+agenda"];
-      if (typeof args.start === "string" && args.start.trim()) cliArgs.push("--start", args.start.trim());
+      if (typeof args.start === "string" && args.start.trim())
+        cliArgs.push("--start", args.start.trim());
       if (typeof args.end === "string" && args.end.trim()) cliArgs.push("--end", args.end.trim());
       return callLarkCli(cliArgs);
     }
@@ -491,7 +509,11 @@ async function executeDirectTool(name: string, args: Record<string, unknown>): P
     case "feishu_whoami":
       return JSON.stringify({ mode: "direct", appId: APP_ID, domain: BASE_URL });
     case "feishu_list_chats":
-      return JSON.stringify(await feishuApi("GET", "/open-apis/im/v1/chats", { query: { page_size: 30 } }), null, 2);
+      return JSON.stringify(
+        await feishuApi("GET", "/open-apis/im/v1/chats", { query: { page_size: 30 } }),
+        null,
+        2,
+      );
     case "feishu_send_message": {
       const receiveId = String(args.receive_id || "").trim();
       const text = String(args.text || "").trim();
@@ -508,7 +530,10 @@ async function executeDirectTool(name: string, args: Record<string, unknown>): P
     case "feishu_read_doc": {
       const doc = String(args.doc || "").trim();
       return JSON.stringify(
-        await feishuApi("GET", `/open-apis/docx/v1/documents/${encodeURIComponent(doc)}/raw_content`),
+        await feishuApi(
+          "GET",
+          `/open-apis/docx/v1/documents/${encodeURIComponent(doc)}/raw_content`,
+        ),
         null,
         2,
       );
@@ -522,7 +547,9 @@ async function executeDirectTool(name: string, args: Record<string, unknown>): P
       );
     }
     default:
-      throw new Error("当前为手工 AppSecret 精简模式，请切换至「飞书扫码授权」以解锁全量 20+ 域工具。");
+      throw new Error(
+        "当前为手工 AppSecret 精简模式，请切换至「飞书扫码授权」以解锁全量 20+ 域工具。",
+      );
   }
 }
 

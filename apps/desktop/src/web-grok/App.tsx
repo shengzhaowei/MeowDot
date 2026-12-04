@@ -3,11 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BotAdvancedDrawer } from "./components/BotAdvancedDrawer.tsx";
 import { ConnectAppsModal } from "./components/ConnectAppsModal.tsx";
 import { GrokChatStage } from "./components/GrokChatStage.tsx";
-import {
-  GrokOpsModal,
-  GrokSettingsModal,
-  NewBotGroupModal,
-} from "./components/GrokModals.tsx";
+import { GrokOpsModal, GrokSettingsModal, NewBotGroupModal } from "./components/GrokModals.tsx";
 import { GrokSidebar, type SelectedConversation } from "./components/GrokSidebar.tsx";
 import { GrokRpcProvider, useGrokRpc } from "./rpc-client.tsx";
 
@@ -32,7 +28,9 @@ function readStringArray(storageKey: string): string[] {
   }
 }
 
-function parseConversationFromUrl(pathname = window.location.pathname): SelectedConversation | null {
+function parseConversationFromUrl(
+  pathname = window.location.pathname,
+): SelectedConversation | null {
   const botMatch = /^\/bot\/([^/?#]+)\/?$/.exec(pathname);
   if (botMatch?.[1]) {
     try {
@@ -66,8 +64,7 @@ function conversationToPath(target: SelectedConversation): string {
   return `/routine/${encodeURIComponent(target.routineId)}`;
 }
 
-const SIDEBAR_KEY_RE =
-  /^(dm|group):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SIDEBAR_KEY_RE = /^(dm|group):[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function WorkspaceShell() {
   const { peer, status, reconnect } = useGrokRpc();
@@ -428,9 +425,7 @@ function WorkspaceShell() {
     if (keys.length === 0) return;
     void Promise.all(
       keys.map((conversationKey) =>
-        peer
-          .call("sidebar.update", { conversationKey, hiddenAt: null })
-          .catch(() => undefined),
+        peer.call("sidebar.update", { conversationKey, hiddenAt: null }).catch(() => undefined),
       ),
     ).then(() => refreshSidebar());
   }, [peer, hiddenKeys, refreshSidebar]);
@@ -465,9 +460,7 @@ function WorkspaceShell() {
   const handleToggleGroupCollapse = useCallback(
     (groupId: string, collapsed: boolean) => {
       if (!peer) return;
-      setSidebarGroups((prev) =>
-        prev.map((g) => (g.id === groupId ? { ...g, collapsed } : g)),
-      );
+      setSidebarGroups((prev) => prev.map((g) => (g.id === groupId ? { ...g, collapsed } : g)));
       void peer
         .call("sidebar.groups.update", { id: groupId, collapsed })
         .catch(() => void refreshSidebar());
@@ -564,12 +557,7 @@ function WorkspaceShell() {
   );
 
   const handleResolveApproval = useCallback(
-    async (
-      id: string,
-      decision: "allow" | "deny",
-      remember: boolean,
-      editedContent?: string,
-    ) => {
+    async (id: string, decision: "allow" | "deny", remember: boolean, editedContent?: string) => {
       if (!peer) return;
       const target = approvals.find((a) => a.id === id);
       try {
@@ -602,7 +590,7 @@ function WorkspaceShell() {
   }, []);
 
   const selectedBot = useMemo(
-    () => (selected?.kind === "dm" ? bots.find((b) => b.id === selected.botId) ?? null : null),
+    () => (selected?.kind === "dm" ? (bots.find((b) => b.id === selected.botId) ?? null) : null),
     [selected, bots],
   );
 

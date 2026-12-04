@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
-import { build as viteBuild, normalizePath } from "vite";
+import { normalizePath, build as viteBuild } from "vite";
 import { STANDARD_LIBRARIES } from "../../../packages/execution/src/semantic/libraries.ts";
 import { copyMinimalBuiltin } from "../../../tools/dev/builtin-minimal.ts";
 import { isThirdPartyRuntimeDependency } from "./package/third-party-dependencies.ts";
@@ -139,7 +139,9 @@ async function buildServer() {
     const rgRequire = createRequire(execRequire.resolve("@vscode/ripgrep"));
     const rgBinName = process.platform === "win32" ? "rg.exe" : "rg";
     const cpu = process.arch === "arm" ? "arm" : process.arch;
-    const rgSource = rgRequire.resolve(`@vscode/ripgrep-${process.platform}-${cpu}/bin/${rgBinName}`);
+    const rgSource = rgRequire.resolve(
+      `@vscode/ripgrep-${process.platform}-${cpu}/bin/${rgBinName}`,
+    );
     const binOut = join(desktopRoot, "out/bin");
     mkdirSync(binOut, { recursive: true });
     cpSync(rgSource, join(binOut, rgBinName));

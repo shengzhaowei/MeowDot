@@ -157,11 +157,13 @@ function extractMediaFromJson(
 
   if (message && Array.isArray(message.images) && message.images.length > 0) {
     const img0 = message.images[0] as Record<string, unknown> | undefined;
-    const url =
-      (typeof img0?.url === "string" ? img0.url : "") ||
-      (typeof (img0?.image_url as { url?: unknown } | undefined)?.url === "string"
-        ? String((img0?.image_url as { url?: unknown }).url)
-        : "");
+    let url = "";
+    if (img0 && typeof img0.url === "string") {
+      url = img0.url;
+    } else if (img0 && typeof img0.image_url === "object" && img0.image_url !== null) {
+      const nestedUrl = (img0.image_url as { url?: unknown }).url;
+      if (typeof nestedUrl === "string") url = nestedUrl;
+    }
     if (url.startsWith("data:")) return { dataUrl: url };
     if (isMediaUrlLike(url)) return { remoteUrl: resolveUpstreamMediaUrl(url, upstreamBase) };
   }
@@ -174,12 +176,18 @@ function extractMediaFromJson(
   if (dataUrlMatch) {
     return {
       dataUrl: dataUrlMatch[0],
-      caption: text.replace(/!\[[^\]]*\]\([^)]+\)/g, "").replace(dataUrlMatch[0], "").trim() || undefined,
+      caption:
+        text
+          .replace(/!\[[^\]]*\]\([^)]+\)/g, "")
+          .replace(dataUrlMatch[0], "")
+          .trim() || undefined,
     };
   }
 
   // Markdown image `![alt](url)` (absolute or /v1/media/ relative)
-  const mdImgMatch = text.match(/!\[([^\]]*)\]\(((?:https?:\/\/|\/v1\/media\/|\/media\/)[^)\s]+)\)/i);
+  const mdImgMatch = text.match(
+    /!\[([^\]]*)\]\(((?:https?:\/\/|\/v1\/media\/|\/media\/)[^)\s]+)\)/i,
+  );
   if (mdImgMatch?.[2]) {
     return {
       remoteUrl: resolveUpstreamMediaUrl(mdImgMatch[2], upstreamBase),
@@ -188,7 +196,9 @@ function extractMediaFromJson(
   }
 
   // HTML <img src="..."> or <video src="...">
-  const htmlSrcMatch = text.match(/<(?:img|video|source)[^>]+src=["']((?:https?:\/\/|\/v1\/media\/|\/media\/)[^"']+)["']/i);
+  const htmlSrcMatch = text.match(
+    /<(?:img|video|source)[^>]+src=["']((?:https?:\/\/|\/v1\/media\/|\/media\/)[^"']+)["']/i,
+  );
   if (htmlSrcMatch?.[1]) {
     return {
       remoteUrl: resolveUpstreamMediaUrl(htmlSrcMatch[1], upstreamBase),
@@ -214,7 +224,9 @@ function extractMediaFromJson(
       };
     }
   } else {
-    const imgUrlMatch = text.match(/https?:\/\/[^\s)<>"]+\.(?:png|jpe?g|webp|gif)(?:\?[^\s)<>"]*)?/i);
+    const imgUrlMatch = text.match(
+      /https?:\/\/[^\s)<>"]+\.(?:png|jpe?g|webp|gif)(?:\?[^\s)<>"]*)?/i,
+    );
     if (imgUrlMatch) {
       return {
         remoteUrl: imgUrlMatch[0],
@@ -372,8 +384,17 @@ async function tryJsonEndpoint(opts: {
     })();
     const candidate = parsed
       ? extractMediaFromJson(parsed, opts.kind, opts.upstreamBase)
-      : extractMediaFromJson({ choices: [{ message: { content: rawText } }] }, opts.kind, opts.upstreamBase);
-    const persisted = await persistMediaCandidate(candidate, opts.kind, opts.dataDir, opts.authHeader);
+      : extractMediaFromJson(
+          { choices: [{ message: { content: rawText } }] },
+          opts.kind,
+          opts.upstreamBase,
+        );
+    const persisted = await persistMediaCandidate(
+      candidate,
+      opts.kind,
+      opts.dataDir,
+      opts.authHeader,
+    );
     if (persisted) return { result: persisted };
     return {
       error: candidate.caption

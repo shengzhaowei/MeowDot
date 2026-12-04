@@ -13,7 +13,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 
-const MCP_URL = (process.env.GOOGLE_NOTEBOOK_MCP_URL || "https://notebook.googleapis.com/mcp").trim();
+const MCP_URL = (
+  process.env.GOOGLE_NOTEBOOK_MCP_URL || "https://notebook.googleapis.com/mcp"
+).trim();
 const DATA_DIR = (process.env.MEOWDOT_DATA_DIR || "").trim();
 const STATIC_TOKEN = (process.env.GOOGLE_NOTEBOOK_TOKEN || "").trim();
 const STATIC_PROJECT_ID = (process.env.GOOGLE_CLOUD_PROJECT || "").trim();
@@ -49,7 +51,9 @@ function loadStoredAuth(): StoredAuth | null {
     if (buf.length < 28) return null;
     const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(0, 12));
     decipher.setAuthTag(buf.subarray(12, 28));
-    const json = Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]).toString("utf8");
+    const json = Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]).toString(
+      "utf8",
+    );
     return JSON.parse(json) as StoredAuth;
   } catch {
     return null;
@@ -62,7 +66,10 @@ function saveStoredAuth(auth: StoredAuth): void {
   if (!key) return;
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const enc = Buffer.concat([cipher.update(Buffer.from(JSON.stringify(auth), "utf8")), cipher.final()]);
+  const enc = Buffer.concat([
+    cipher.update(Buffer.from(JSON.stringify(auth), "utf8")),
+    cipher.final(),
+  ]);
   const tag = cipher.getAuthTag();
   writeFileSync(join(DATA_DIR, "google-notebook-auth.enc"), Buffer.concat([iv, tag, enc]), {
     mode: 0o600,
@@ -75,7 +82,9 @@ async function resolveBearer(): Promise<{ accessToken: string; projectId?: strin
   }
   const auth = loadStoredAuth();
   if (!auth?.accessToken) {
-    throw new Error("尚未完成 Google NotebookLM 授权，请前往「连接应用 → Google NotebookLM」登录。");
+    throw new Error(
+      "尚未完成 Google NotebookLM 授权，请前往「连接应用 → Google NotebookLM」登录。",
+    );
   }
 
   const needsRefresh = auth.expiresAt && auth.expiresAt - 180_000 < Date.now();
@@ -110,17 +119,26 @@ async function resolveBearer(): Promise<{ accessToken: string; projectId?: strin
       updatedAt: new Date().toISOString(),
     };
     saveStoredAuth(updated);
-    return { accessToken: updated.accessToken, projectId: updated.projectId || STATIC_PROJECT_ID || undefined };
+    return {
+      accessToken: updated.accessToken,
+      projectId: updated.projectId || STATIC_PROJECT_ID || undefined,
+    };
   }
 
-  return { accessToken: auth.accessToken, projectId: auth.projectId || STATIC_PROJECT_ID || undefined };
+  return {
+    accessToken: auth.accessToken,
+    projectId: auth.projectId || STATIC_PROJECT_ID || undefined,
+  };
 }
 
 function send(msg: unknown) {
   process.stdout.write(`${JSON.stringify(msg)}\n`);
 }
 
-async function forwardRpc(rawLine: string, parsed: { id?: string | number | null; method?: string }) {
+async function forwardRpc(
+  rawLine: string,
+  parsed: { id?: string | number | null; method?: string },
+) {
   const hasId = parsed.id !== undefined && parsed.id !== null;
   try {
     const { accessToken, projectId } = await resolveBearer();

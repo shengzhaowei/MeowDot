@@ -62,7 +62,10 @@ interface GrokChatStageProps {
 }
 
 function cleanPreviewText(raw: string): string {
-  const withoutCode = raw.replace(/```[\s\S]*?```/g, "[结构化结果]").replace(/\s+/g, " ").trim();
+  const withoutCode = raw
+    .replace(/```[\s\S]*?```/g, "[结构化结果]")
+    .replace(/\s+/g, " ")
+    .trim();
   return withoutCode.slice(0, 60);
 }
 
@@ -75,13 +78,31 @@ function describeRoutineSchedule(routine: Routine): string {
       const [min, hour, dom, mon, dow] = parts;
       const hh = (hour || "0").padStart(2, "0");
       const mm = (min || "0").padStart(2, "0");
-      if (dom === "*" && mon === "*" && dow === "*" && /^\d+$/.test(hour || "") && /^\d+$/.test(min || "")) {
+      if (
+        dom === "*" &&
+        mon === "*" &&
+        dow === "*" &&
+        /^\d+$/.test(hour || "") &&
+        /^\d+$/.test(min || "")
+      ) {
         return `每日 ${hh}:${mm}`;
       }
-      if (dom === "*" && mon === "*" && dow === "1-5" && /^\d+$/.test(hour || "") && /^\d+$/.test(min || "")) {
+      if (
+        dom === "*" &&
+        mon === "*" &&
+        dow === "1-5" &&
+        /^\d+$/.test(hour || "") &&
+        /^\d+$/.test(min || "")
+      ) {
         return `工作日 ${hh}:${mm}`;
       }
-      if (dom === "*" && mon === "*" && dow === "5" && /^\d+$/.test(hour || "") && /^\d+$/.test(min || "")) {
+      if (
+        dom === "*" &&
+        mon === "*" &&
+        dow === "5" &&
+        /^\d+$/.test(hour || "") &&
+        /^\d+$/.test(min || "")
+      ) {
         return `每周五 ${hh}:${mm}`;
       }
       if (hour === "*" && dom === "*" && mon === "*" && dow === "*") {
@@ -99,7 +120,11 @@ function formatTimeSeparator(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const now = new Date();
-  const hhmm = date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const hhmm = date.toLocaleTimeString("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
   const dayDiff = Math.floor(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
       new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
@@ -130,7 +155,8 @@ function ToolStepsTimeline({ records }: { records: ToolCallRecord[] }) {
   const last = records[records.length - 1];
   const lastToolName = typeof last?.tool === "string" ? last.tool : "";
   const totalMs = records.reduce(
-    (sum, r) => sum + (typeof r.durationMs === "number" && Number.isFinite(r.durationMs) ? r.durationMs : 0),
+    (sum, r) =>
+      sum + (typeof r.durationMs === "number" && Number.isFinite(r.durationMs) ? r.durationMs : 0),
     0,
   );
   const statusLabel = (s: string) =>
@@ -156,7 +182,9 @@ function ToolStepsTimeline({ records }: { records: ToolCallRecord[] }) {
         <span>
           已执行 {records.length} 项工具步骤
           {lastToolName ? ` · ${lastToolName}` : ""}
-          {totalMs > 0 ? ` · ${totalMs < 1000 ? `${totalMs}ms` : `${(totalMs / 1000).toFixed(1)}s`}` : ""}
+          {totalMs > 0
+            ? ` · ${totalMs < 1000 ? `${totalMs}ms` : `${(totalMs / 1000).toFixed(1)}s`}`
+            : ""}
         </span>
         <span style={{ opacity: 0.7, fontSize: 10 }}>{expanded ? "▴" : "▾"}</span>
       </button>
@@ -197,7 +225,9 @@ function ToolStepsTimeline({ records }: { records: ToolCallRecord[] }) {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {rec.summary && rec.summary !== rec.tool ? `${rec.tool} (${rec.summary})` : rec.tool}
+                  {rec.summary && rec.summary !== rec.tool
+                    ? `${rec.tool} (${rec.summary})`
+                    : rec.tool}
                 </code>
               </div>
               <span
@@ -333,7 +363,15 @@ function ApprovalInlineCard({
 
   return (
     <div className="gb-approval-card">
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+          marginBottom: 6,
+        }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <ShieldIcon size={16} style={{ color: "var(--gb-amber)" }} />
           <strong style={{ fontSize: 13.5 }}>{title}</strong>
@@ -351,10 +389,14 @@ function ApprovalInlineCard({
         </div>
       )}
       {zhText?.lead && (
-        <div style={{ fontSize: 12.5, color: "var(--gb-text-2)", marginBottom: 8 }}>{zhText.lead}</div>
+        <div style={{ fontSize: 12.5, color: "var(--gb-text-2)", marginBottom: 8 }}>
+          {zhText.lead}
+        </div>
       )}
       {isDraft && draftLoading && (
-        <div style={{ fontSize: 12, color: "var(--gb-text-3)", marginBottom: 8 }}>正在加载待发送正文…</div>
+        <div style={{ fontSize: 12, color: "var(--gb-text-3)", marginBottom: 8 }}>
+          正在加载待发送正文…
+        </div>
       )}
       {isDraft && draftContent !== null && (
         <div
@@ -378,14 +420,18 @@ function ApprovalInlineCard({
               style={{ fontSize: 12.5, padding: "7px 9px" }}
             />
           ) : parsedDraft && parsedDraft.rows.length > 0 ? (
-            parsedDraft.rows.map(([label, val], idx) => (
-              <div key={idx} style={{ display: "flex", gap: 8, wordBreak: "break-word" }}>
-                <span style={{ color: "var(--gb-text-3)", flexShrink: 0, minWidth: 56 }}>{label}</span>
+            parsedDraft.rows.map(([label, val]) => (
+              <div key={label} style={{ display: "flex", gap: 8, wordBreak: "break-word" }}>
+                <span style={{ color: "var(--gb-text-3)", flexShrink: 0, minWidth: 56 }}>
+                  {label}
+                </span>
                 <span style={{ color: "var(--gb-text)", whiteSpace: "pre-wrap" }}>{val}</span>
               </div>
             ))
           ) : (
-            <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--gb-text)" }}>
+            <div
+              style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", color: "var(--gb-text)" }}
+            >
               {draftContent}
             </div>
           )}
@@ -404,9 +450,14 @@ function ApprovalInlineCard({
             gap: 4,
           }}
         >
-          {facts.slice(0, 5).map((f, idx) => (
-            <div key={idx} style={{ wordBreak: "break-all" }}>
-              <span style={{ color: "var(--gb-text-2)", marginRight: 6 }}>{f.label || f.kind}:</span>
+          {facts.slice(0, 5).map((f) => (
+            <div
+              key={`${f.kind ?? ""}:${f.label ?? ""}:${f.value}`}
+              style={{ wordBreak: "break-all" }}
+            >
+              <span style={{ color: "var(--gb-text-2)", marginRight: 6 }}>
+                {f.label || f.kind}:
+              </span>
               <span style={{ fontFamily: "ui-monospace, monospace" }}>{f.value}</span>
             </div>
           ))}
@@ -580,9 +631,16 @@ function DmChatRunner({
       onPickFolder={async () => {
         if (!state.conversationId) return;
         try {
-          await peer.call("topics.pickFolder", {
+          const { folder } = await peer.call(
+            "workplaces.pick",
+            { botId: bot.id },
+            { timeoutMs: 680_000 },
+          );
+          if (!folder) return;
+          await peer.call("topics.workplace.set", {
             botId: bot.id,
-            conversationId: state.conversationId,
+            topicId: state.conversationId,
+            folderId: folder.id,
           });
         } catch {
           // cancelled
@@ -696,8 +754,7 @@ function GroupChatRunner({
     [approvals, conversationId],
   );
 
-  const running =
-    snapshot.sending || snapshot.messages.some((m) => m.status === "streaming");
+  const running = snapshot.sending || snapshot.messages.some((m) => m.status === "streaming");
 
   return (
     <GrokChatCanvas
@@ -738,11 +795,13 @@ function GroupChatRunner({
       onNewTopic={onNewTopic}
       onSend={async (text, attachments) => {
         if (!conv) return;
-        await conv.send(text, [], attachments);
+        await conv.send(text, attachments);
       }}
       onAbort={async () => {
-        if (!conversationId) return;
-        await peer.call("chat.abort", { conversationId }).catch(() => {});
+        const streaming = snapshot.messages.find((m) => m.status === "streaming");
+        const runId = streaming?.runId;
+        if (!runId) return;
+        await peer.call("chat.abort", { runId }).catch(() => {});
       }}
       onResolveApproval={onResolveApproval}
     />
@@ -827,6 +886,10 @@ function GrokChatCanvas({
   const botNameById = useMemo(() => new Map(bots.map((b) => [b.id, b.name])), [bots]);
 
   useEffect(() => {
+    // Runs when a new message/approval arrives or run state changes, so the
+    // lengths and running flag are real inputs: with nothing to show yet
+    // there is nothing to scroll to.
+    if (messages.length === 0 && approvals.length === 0 && !running) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, approvals.length, running]);
 
@@ -911,7 +974,15 @@ function GrokChatCanvas({
           <span>{title}</span>
         </button>
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, minWidth: 88 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 8,
+            minWidth: 88,
+          }}
+        >
           {approvals.length > 0 && (
             <button
               type="button"
@@ -963,7 +1034,9 @@ function GrokChatCanvas({
                     color: routineBar.enabled ? "var(--gb-green)" : "var(--gb-text-3)",
                   }}
                 >
-                  {routineBar.enabled ? `定时开启 · ${routineBar.scheduleLabel}` : `已暂停 · ${routineBar.scheduleLabel}`}
+                  {routineBar.enabled
+                    ? `定时开启 · ${routineBar.scheduleLabel}`
+                    : `已暂停 · ${routineBar.scheduleLabel}`}
                 </span>
                 <span
                   style={{
@@ -1088,11 +1161,15 @@ function GrokChatCanvas({
               const bubbles = msg.role === "assistant" ? splitGrokBubbles(safeContent) : [];
               const needsConnectAction =
                 msg.role === "assistant" &&
-                /连接应用|尚未完成.*授权|未获取到.*open_id|missing_scope|未看到已启用的飞书/.test(safeContent);
+                /连接应用|尚未完成.*授权|未获取到.*open_id|missing_scope|未看到已启用的飞书/.test(
+                  safeContent,
+                );
 
               return (
                 <div key={msg.id}>
-                  {showTime && <div className="gb-time-sep">{formatTimeSeparator(msg.createdAt)}</div>}
+                  {showTime && (
+                    <div className="gb-time-sep">{formatTimeSeparator(msg.createdAt)}</div>
+                  )}
 
                   {msg.role === "user" ? (
                     <div
@@ -1110,7 +1187,10 @@ function GrokChatCanvas({
                     <div className="gb-msg-bot-wrap">
                       <div
                         className="gb-msg-bot"
-                        style={{ color: "var(--gb-danger)", border: "1px solid rgba(220,38,38,0.2)" }}
+                        style={{
+                          color: "var(--gb-danger)",
+                          border: "1px solid rgba(220,38,38,0.2)",
+                        }}
                       >
                         {safeContent || `出错了：${msg.errorCode || "unknown"}`}
                       </div>
@@ -1125,8 +1205,8 @@ function GrokChatCanvas({
 
                       {toolRecords.length > 0 && <ToolStepsTimeline records={toolRecords} />}
 
-                      {bubbles.map((chunk, bIdx) => (
-                        <div key={bIdx} className="gb-msg-bot">
+                      {bubbles.map((chunk) => (
+                        <div key={chunk} className="gb-msg-bot">
                           <GrokMarkdown content={chunk} />
                         </div>
                       ))}
@@ -1148,35 +1228,37 @@ function GrokChatCanvas({
                         </button>
                       )}
 
-                      {msg.status === "streaming" && bubbles.length === 0 && (() => {
-                        const speakerBot =
-                          (msg.botId ? botById.get(msg.botId) : undefined) ??
-                          (!isGroup ? bots[0] : undefined);
-                        return (
-                          <div
-                            className="gb-msg-bot"
-                            style={{
-                              color: "var(--gb-text-2)",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 8,
-                            }}
-                          >
-                            <BlobAvatar
-                              id={speakerBot?.id || msg.botId || title}
-                              avatarShape={speakerBot?.avatarShape}
-                              avatarColor={speakerBot?.avatarColor}
-                              isMain={speakerBot?.isMain}
-                              shapeOverride={!speakerBot && isGroup ? "ringo" : undefined}
-                              size={24}
-                              mood="thinking"
-                              interactive={false}
-                              showAura
-                            />
-                            <span>正在思考…</span>
-                          </div>
-                        );
-                      })()}
+                      {msg.status === "streaming" &&
+                        bubbles.length === 0 &&
+                        (() => {
+                          const speakerBot =
+                            (msg.botId ? botById.get(msg.botId) : undefined) ??
+                            (!isGroup ? bots[0] : undefined);
+                          return (
+                            <div
+                              className="gb-msg-bot"
+                              style={{
+                                color: "var(--gb-text-2)",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 8,
+                              }}
+                            >
+                              <BlobAvatar
+                                id={speakerBot?.id || msg.botId || title}
+                                avatarShape={speakerBot?.avatarShape}
+                                avatarColor={speakerBot?.avatarColor}
+                                isMain={speakerBot?.isMain}
+                                shapeOverride={!speakerBot && isGroup ? "ringo" : undefined}
+                                size={24}
+                                mood="thinking"
+                                interactive={false}
+                                showAura
+                              />
+                              <span>正在思考…</span>
+                            </div>
+                          );
+                        })()}
                     </div>
                   )}
                 </div>
@@ -1185,7 +1267,12 @@ function GrokChatCanvas({
           )}
 
           {approvals.map((ap) => (
-            <ApprovalInlineCard key={ap.id} peer={peer} approval={ap} onResolve={onResolveApproval} />
+            <ApprovalInlineCard
+              key={ap.id}
+              peer={peer}
+              approval={ap}
+              onResolve={onResolveApproval}
+            />
           ))}
 
           {errorText && (
@@ -1205,7 +1292,7 @@ function GrokChatCanvas({
             <div style={{ display: "flex", gap: 8, marginBottom: 8, paddingLeft: 6 }}>
               {pendingImages.map((img, i) => (
                 <div
-                  key={i}
+                  key={img.previewUrl}
                   style={{
                     position: "relative",
                     width: 56,
@@ -1244,9 +1331,19 @@ function GrokChatCanvas({
 
           {plusMenuOpen && (
             <>
-              <div
+              <button
+                type="button"
+                aria-label="关闭菜单"
                 onClick={() => setPlusMenuOpen(false)}
-                style={{ position: "fixed", inset: 0, zIndex: 35 }}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 35,
+                  background: "transparent",
+                  border: "none",
+                  padding: 0,
+                  margin: 0,
+                }}
               />
               <div className="gb-popover" style={{ left: 0, bottom: 56, width: 204 }}>
                 <button

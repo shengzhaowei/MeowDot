@@ -263,7 +263,12 @@ export async function loadBuiltinPlugins(
       ? ["meow.local.json", "pibot.local.json"]
       : ["meow.json", "pibot.json"];
     for (const candidate of names) {
-      if (await access(join(directory, candidate)).then(() => true, () => false)) {
+      if (
+        await access(join(directory, candidate)).then(
+          () => true,
+          () => false,
+        )
+      ) {
         return candidate;
       }
     }

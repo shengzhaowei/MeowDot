@@ -70,10 +70,7 @@ export function findLarkCliBinary(): string | null {
     join(home, ".local", "bin", exe),
     join(home, ".lark-cli", "bin", exe),
     ...(process.env.APPDATA
-      ? [
-          join(process.env.APPDATA, "npm", "lark-cli.cmd"),
-          join(process.env.APPDATA, "npm", exe),
-        ]
+      ? [join(process.env.APPDATA, "npm", "lark-cli.cmd"), join(process.env.APPDATA, "npm", exe)]
       : []),
     "/usr/local/bin/lark-cli",
     "/opt/homebrew/bin/lark-cli",
@@ -312,7 +309,9 @@ export async function startLarkUserLogin(): Promise<LarkCliLoginSession> {
  * extracts the `https://open.feishu.cn/page/cli?user_code=...` URL & QR code,
  * and waits in the background until the user finishes creating the app in browser.
  */
-export async function startLarkAppInit(brand: "feishu" | "lark" = "feishu"): Promise<LarkCliLoginSession> {
+export async function startLarkAppInit(
+  brand: "feishu" | "lark" = "feishu",
+): Promise<LarkCliLoginSession> {
   pruneOldSessions();
   const binPath = findLarkCliBinary();
   if (!binPath) {

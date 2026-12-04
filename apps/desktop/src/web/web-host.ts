@@ -76,7 +76,8 @@ export function createWebBrainHost(dataDir: string, channel: WebHostSideChannel)
       },
     },
     env: {
-      detect: async () => KNOWN_PROVIDER_ENV_KEYS.filter((name) => Boolean(process.env[name]?.trim())),
+      detect: async () =>
+        KNOWN_PROVIDER_ENV_KEYS.filter((name) => Boolean(process.env[name]?.trim())),
       read: async (name: string) => {
         if (!KNOWN_PROVIDER_ENV_KEYS.includes(name)) return undefined;
         const value = process.env[name]?.trim();
@@ -102,7 +103,10 @@ export function createWebBrainHost(dataDir: string, channel: WebHostSideChannel)
     },
     notify: async (params) => {
       channel.notify({ title: params.title, body: params.body });
-      return { delivered: true };
+      // Fire-and-forget broadcast to the browser tab, which shows the
+      // notification when Notification permission is granted; the server gets
+      // no acknowledgement back, so this reports the handoff as shown.
+      return { shown: true };
     },
   };
 }

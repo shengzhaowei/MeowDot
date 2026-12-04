@@ -78,7 +78,9 @@ export function BotAdvancedDrawer({
   const [memories, setMemories] = useState<Memory[]>([]);
   const [proposals, setProposals] = useState<MemoryProposal[]>([]);
   const [newMemoryText, setNewMemoryText] = useState("");
-  const [newMemoryCategory, setNewMemoryCategory] = useState<"about_you" | "work" | "how_to">("work");
+  const [newMemoryCategory, setNewMemoryCategory] = useState<"about_you" | "work" | "how_to">(
+    "work",
+  );
   const [memoryLoading, setMemoryLoading] = useState(false);
 
   // Tab 4: Skills & Permissions
@@ -116,7 +118,7 @@ export function BotAdvancedDrawer({
         .then(setModels)
         .catch(() => setModels([]));
     }
-  }, [bot?.id, open, peer]);
+  }, [bot, open, peer]);
 
   const loadTopics = useCallback(async () => {
     if (!peer || !botId) return;
@@ -140,9 +142,7 @@ export function BotAdvancedDrawer({
         peer.call("bots.profile", { botId }).catch(() => null),
       ]);
       setMemories(list);
-      setProposals(
-        (profile?.proposals ?? []).filter((p) => p.status === "pending"),
-      );
+      setProposals((profile?.proposals ?? []).filter((p) => p.status === "pending"));
     } catch (e) {
       setError(e instanceof Error ? e.message : "读取长期记忆失败");
     } finally {
@@ -397,7 +397,10 @@ export function BotAdvancedDrawer({
         setError("该检查点没有可恢复的文件快照");
         return;
       }
-      const names = restorable.slice(0, 5).map((x) => x.path).join("、");
+      const names = restorable
+        .slice(0, 5)
+        .map((x) => x.path)
+        .join("、");
       if (
         !window.confirm(
           `确认回滚到检查点（${new Date(cp.createdAt).toLocaleString("zh-CN")}）？\n将恢复 ${restorable.length} 个文件：${names}${restorable.length > 5 ? "…" : ""}`,
@@ -421,9 +424,18 @@ export function BotAdvancedDrawer({
 
   return (
     <>
-      <div
+      <button
+        type="button"
+        aria-label="关闭"
         onClick={onClose}
-        style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.18)", zIndex: 65 }}
+        style={{
+          position: "fixed",
+          inset: 0,
+          background: "rgba(0,0,0,0.18)",
+          zIndex: 65,
+          border: 0,
+          padding: 0,
+        }}
       />
       <aside className="gb-drawer gb-drawer-wide">
         <div className="gb-modal-header" style={{ borderBottom: "1px solid var(--gb-border)" }}>
@@ -460,7 +472,14 @@ export function BotAdvancedDrawer({
 
         <div
           className="gb-modal-body"
-          style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 14, flex: 1, overflowY: "auto" }}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+            paddingTop: 14,
+            flex: 1,
+            overflowY: "auto",
+          }}
         >
           {notice && <div style={{ fontSize: 12, color: "var(--gb-green)" }}>{notice}</div>}
           {error && <div style={{ fontSize: 12, color: "var(--gb-danger)" }}>{error}</div>}
@@ -489,11 +508,25 @@ export function BotAdvancedDrawer({
                 </span>
               </div>
 
-              <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}>
+              <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+                <legend
+                  style={{
+                    fontSize: 12,
+                    color: "var(--gb-text-2)",
+                    display: "block",
+                    marginBottom: 6,
+                    padding: 0,
+                  }}
+                >
                   切换吉祥物形状
-                </label>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}>
+                </legend>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                    gap: 6,
+                  }}
+                >
                   {GROK_BLOB_PRESETS.map((p, idx) => (
                     <button
                       key={p.id}
@@ -521,16 +554,29 @@ export function BotAdvancedDrawer({
                     </button>
                   ))}
                 </div>
+              </fieldset>
+
+              <div>
+                <label htmlFor="bot-name" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  Bot 名称
+                </label>
+                <input
+                  id="bot-name"
+                  className="gb-field"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
               </div>
 
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>Bot 名称</label>
-                <input className="gb-field" value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
-
-              <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>简介 / 人设</label>
+                <label
+                  htmlFor="bot-description"
+                  style={{ fontSize: 12, color: "var(--gb-text-2)" }}
+                >
+                  简介 / 人设
+                </label>
                 <textarea
+                  id="bot-description"
                   rows={3}
                   className="gb-field"
                   value={description}
@@ -540,10 +586,11 @@ export function BotAdvancedDrawer({
 
               {models.length > 0 && (
                 <div>
-                  <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  <label htmlFor="bot-model" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
                     当前 Bot 专属模型（支持单 Bot 混搭双模型）
                   </label>
                   <select
+                    id="bot-model"
                     className="gb-field"
                     value={modelKey}
                     onChange={(e) => setModelKey(e.target.value)}
@@ -562,7 +609,9 @@ export function BotAdvancedDrawer({
                 {isHero ? "取消侧栏顶部置顶" : "置顶到侧栏顶部大图标区"}
               </button>
 
-              <div style={{ marginTop: "auto", display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <div
+                style={{ marginTop: "auto", display: "flex", justifyContent: "flex-end", gap: 8 }}
+              >
                 <button type="button" className="gb-pill-btn" onClick={onClose}>
                   关闭
                 </button>
@@ -581,7 +630,9 @@ export function BotAdvancedDrawer({
           {/* TAB 2: TOPICS */}
           {tab === "topics" && (
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
                 <span style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>
                   共 {topics.length} 个话题（点击可切换上下文）
                 </span>
@@ -614,13 +665,22 @@ export function BotAdvancedDrawer({
                           padding: "10px 12px",
                           borderRadius: 12,
                           background: isActive ? "var(--gb-active)" : "var(--gb-subtle)",
-                          border: isActive ? "1px solid var(--gb-border-strong)" : "1px solid transparent",
+                          border: isActive
+                            ? "1px solid var(--gb-border-strong)"
+                            : "1px solid transparent",
                           display: "flex",
                           flexDirection: "column",
                           gap: 6,
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 6,
+                          }}
+                        >
                           <button
                             type="button"
                             onClick={() => void handleSwitchTopic(t.id)}
@@ -639,9 +699,17 @@ export function BotAdvancedDrawer({
                           </button>
                           {isActive && <span className="gb-badge">当前</span>}
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 8,
+                          }}
+                        >
                           <span style={{ fontSize: 11.5, color: "var(--gb-text-2)" }}>
-                            {t.messageCount} 条消息 · {new Date(t.updatedAt).toLocaleDateString("zh-CN")}
+                            {t.messageCount} 条消息 ·{" "}
+                            {new Date(t.updatedAt).toLocaleDateString("zh-CN")}
                             {t.workplaceFolderName ? ` · ${t.workplaceFolderName}` : ""}
                           </span>
                           <div style={{ display: "flex", gap: 6 }}>
@@ -788,9 +856,16 @@ export function BotAdvancedDrawer({
                       }}
                     >
                       <div style={{ fontSize: 13, lineHeight: 1.5 }}>{m.text}</div>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                        }}
+                      >
                         <span style={{ fontSize: 11, color: "var(--gb-text-3)" }}>
-                          {m.category || "通用"} · {new Date(m.updatedAt).toLocaleDateString("zh-CN")}
+                          {m.category || "通用"} ·{" "}
+                          {new Date(m.updatedAt).toLocaleDateString("zh-CN")}
                         </span>
                         <button
                           type="button"
@@ -870,7 +945,8 @@ export function BotAdvancedDrawer({
                     <div style={{ fontSize: 12.5, fontWeight: 600 }}>Bot 独立权限策略</div>
                     {PERM_CATEGORIES.map((cat) => {
                       const overrideVal = perms?.overrides?.[cat.key];
-                      const effectiveVal = perms?.effective?.levels?.[cat.key] ?? perms?.levels?.[cat.key] ?? "ask";
+                      const effectiveVal =
+                        perms?.effective?.levels?.[cat.key] ?? perms?.levels?.[cat.key] ?? "ask";
                       const currentVal = overrideVal ?? "default";
                       return (
                         <div
@@ -888,7 +964,12 @@ export function BotAdvancedDrawer({
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 12.5, fontWeight: 600 }}>{cat.label}</div>
                             <div style={{ fontSize: 11, color: "var(--gb-text-3)" }}>
-                              {cat.hint} · 当前生效：{effectiveVal === "always" ? "始终允许" : effectiveVal === "never" ? "禁止" : "每次询问"}
+                              {cat.hint} · 当前生效：
+                              {effectiveVal === "always"
+                                ? "始终允许"
+                                : effectiveVal === "never"
+                                  ? "禁止"
+                                  : "每次询问"}
                             </div>
                           </div>
                           <select
@@ -920,7 +1001,9 @@ export function BotAdvancedDrawer({
           {/* TAB 5: CHANGES DIFF & CHECKPOINTS */}
           {tab === "changes" && (
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              >
                 <span style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
                   {changesStatus?.git.state === "repo"
                     ? `分支 ${changesStatus.git.branch || "detached"} · ${changesStatus.files.length} 个改动`
@@ -928,11 +1011,7 @@ export function BotAdvancedDrawer({
                       ? `工作目录：${changesStatus.root.name}（非 Git 仓库）`
                       : "工作区文件改动"}
                 </span>
-                <button
-                  type="button"
-                  className="gb-media-btn"
-                  onClick={() => void loadChanges()}
-                >
+                <button type="button" className="gb-media-btn" onClick={() => void loadChanges()}>
                   刷新
                 </button>
               </div>
@@ -959,7 +1038,14 @@ export function BotAdvancedDrawer({
                               gap: 4,
                             }}
                           >
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 6,
+                              }}
+                            >
                               <button
                                 type="button"
                                 onClick={() => void handleToggleDiff(f.path)}
@@ -979,12 +1065,23 @@ export function BotAdvancedDrawer({
                                 {isOpen ? "▾ " : "▸ "}
                                 {f.path}
                               </button>
-                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 6,
+                                  flexShrink: 0,
+                                }}
+                              >
                                 {f.added !== null && (
-                                  <span style={{ fontSize: 11, color: "var(--gb-green)" }}>+{f.added}</span>
+                                  <span style={{ fontSize: 11, color: "var(--gb-green)" }}>
+                                    +{f.added}
+                                  </span>
                                 )}
                                 {f.removed !== null && (
-                                  <span style={{ fontSize: 11, color: "var(--gb-danger)" }}>-{f.removed}</span>
+                                  <span style={{ fontSize: 11, color: "var(--gb-danger)" }}>
+                                    -{f.removed}
+                                  </span>
                                 )}
                                 <button
                                   type="button"
@@ -1000,7 +1097,9 @@ export function BotAdvancedDrawer({
                             {isOpen && fileDiff && (
                               <div className="gb-diff-box">
                                 {fileDiff.binary ? (
-                                  <div className="gb-diff-line">二进制文件（暂不展示文本 Diff）</div>
+                                  <div className="gb-diff-line">
+                                    二进制文件（暂不展示文本 Diff）
+                                  </div>
                                 ) : fileDiff.tooLarge ? (
                                   <div className="gb-diff-line">文件过大，已省略 Diff 文本</div>
                                 ) : fileDiff.hunks.length === 0 ? (
@@ -1009,9 +1108,9 @@ export function BotAdvancedDrawer({
                                   fileDiff.hunks.slice(0, 8).map((hunk) => (
                                     <div key={hunk.index}>
                                       <div className="gb-diff-line gb-diff-hunk">{hunk.header}</div>
-                                      {hunk.lines.slice(0, 60).map((ln, idx) => (
+                                      {hunk.lines.slice(0, 60).map((ln) => (
                                         <div
-                                          key={idx}
+                                          key={`${hunk.index}:${ln}`}
                                           className={`gb-diff-line ${
                                             ln.startsWith("+")
                                               ? "gb-diff-add"

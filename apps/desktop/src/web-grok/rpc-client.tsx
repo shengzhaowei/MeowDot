@@ -1,6 +1,6 @@
 import { disposeChatControllers } from "@pibot/client-core";
 import { createPeer, Events, Methods, type Peer, type Port } from "@pibot/protocol";
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { decodeWire, encodeWire } from "../web/wire.ts";
 
 export type GrokPeer = Peer<typeof Methods, typeof Events>;
@@ -131,7 +131,9 @@ function createWsPort(ws: WebSocket): Port {
 export function GrokRpcProvider({ children }: { children: ReactNode }) {
   const [peer, setPeer] = useState<GrokPeer | null>(null);
   const [status, setStatus] = useState<"connecting" | "ready" | "reconnecting">("connecting");
-  const [generation, setGeneration] = useState(0);
+  // Manual reconnect calls the live connect() directly instead of bumping a
+  // generation counter to retrigger this effect.
+  const connectRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     let disposed = false;
@@ -153,6 +155,11 @@ export function GrokRpcProvider({ children }: { children: ReactNode }) {
 
     const connect = () => {
       if (disposed) return;
+      // A pending auto-retry must not tear down a fresh manual reconnect.
+      if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
       cleanup();
       const ws = new WebSocket(buildWsUrl());
       activeWs = ws;
@@ -188,20 +195,22 @@ export function GrokRpcProvider({ children }: { children: ReactNode }) {
       });
     };
 
+    connectRef.current = connect;
     connect();
     return () => {
       disposed = true;
       if (timer) clearTimeout(timer);
       cleanup();
+      connectRef.current = () => {};
     };
-  }, [generation]);
+  }, []);
 
   return (
     <GrokRpcContext.Provider
       value={{
         peer,
         status,
-        reconnect: () => setGeneration((g) => g + 1),
+        reconnect: () => connectRef.current(),
       }}
     >
       {children}

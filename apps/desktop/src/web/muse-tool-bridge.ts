@@ -23,7 +23,10 @@ function classifyMediaIntent(userText: string): MediaIntent | null {
   if (!t) return null;
 
   // Exclude code/diagram requests that mention "图"
-  if (/(?:架构图|流程图|时序图|思维导图|类图|uml|mermaid|echarts|图表)/i.test(t) && !/照片|插画|海报|视频/.test(t)) {
+  if (
+    /(?:架构图|流程图|时序图|思维导图|类图|uml|mermaid|echarts|图表)/i.test(t) &&
+    !/照片|插画|海报|视频/.test(t)
+  ) {
     return null;
   }
 
@@ -41,7 +44,9 @@ function classifyMediaIntent(userText: string): MediaIntent | null {
 
   // Video intent
   if (
-    /(?:生成|制作|拍|做|创作|来)(?:一段|一个|条|段|部)?[^\n]{0,40}?(?:视频|短视频|动画视频|宣传片|片头|mv)/i.test(t) ||
+    /(?:生成|制作|拍|做|创作|来)(?:一段|一个|条|段|部)?[^\n]{0,40}?(?:视频|短视频|动画视频|宣传片|片头|mv)/i.test(
+      t,
+    ) ||
     /(?:generate|create|make)\s+(?:a\s+)?(?:short\s+)?video/i.test(t)
   ) {
     const cleaned = t
@@ -55,7 +60,9 @@ function classifyMediaIntent(userText: string): MediaIntent | null {
     /(?:帮我|请|给我|来|再)?(?:生成|画|绘制|创作|出|做)(?:一张|一幅|一个|张|幅|组)?[^\n]{0,40}?(?:图片|图像|照片|插画|海报|壁纸|头像|立绘|配图|漫画|写真|图)/i.test(
       t,
     ) ||
-    /(?:generate|create|draw|paint)\s+(?:an?\s+)?(?:image|photo|picture|illustration|poster)/i.test(t)
+    /(?:generate|create|draw|paint)\s+(?:an?\s+)?(?:image|photo|picture|illustration|poster)/i.test(
+      t,
+    )
   ) {
     const cleaned = t
       .replace(/(?:并|然后|再)?(?:发(?:送|给|到)?|推送到?)?(?:我的)?飞书.*$/i, "")
@@ -67,7 +74,11 @@ function classifyMediaIntent(userText: string): MediaIntent | null {
 }
 
 function formatMediaMarkdown(result: MuseMediaResult, prompt: string): string {
-  const label = prompt.replace(/[\[\]()\r\n]/g, " ").trim().slice(0, 48) || "生成结果";
+  const label =
+    prompt
+      .replace(/[[\]()\r\n]/g, " ")
+      .trim()
+      .slice(0, 48) || "生成结果";
   const lines: string[] = [];
   if (result.kind === "image") {
     lines.push(`已通过 Muse Image 生成图片：`);
@@ -83,9 +94,10 @@ function formatMediaMarkdown(result: MuseMediaResult, prompt: string): string {
     meta.push(`本地已保存：\`${result.localPath}\``);
   }
   if (result.bytes > 0) {
-    const kb = result.bytes < 1024 * 1024
-      ? `${Math.max(1, Math.round(result.bytes / 1024))} KB`
-      : `${(result.bytes / (1024 * 1024)).toFixed(2)} MB`;
+    const kb =
+      result.bytes < 1024 * 1024
+        ? `${Math.max(1, Math.round(result.bytes / 1024))} KB`
+        : `${(result.bytes / (1024 * 1024)).toFixed(2)} MB`;
     meta.push(`大小：${kb}`);
   }
   if (meta.length > 0) {
@@ -117,6 +129,7 @@ interface ChatCompletionRequest {
   messages?: ChatMessage[];
   tools?: ToolDef[];
   stream?: boolean;
+  tool_choice?: "none" | "auto" | "required" | { type: "function"; function: { name: string } };
   [key: string]: unknown;
 }
 
@@ -318,7 +331,11 @@ function unwrapConnectorPayload(raw: string): Record<string, unknown> | null {
   // Connector returns MCP CallToolResult `{ content: [{ type: "text", text: "..." }] }` or direct object
   if (Array.isArray(outer.content)) {
     const joined = outer.content
-      .map((c) => (c && typeof c === "object" && typeof (c as { text?: unknown }).text === "string" ? (c as { text: string }).text : ""))
+      .map((c) =>
+        c && typeof c === "object" && typeof (c as { text?: unknown }).text === "string"
+          ? (c as { text: string }).text
+          : "",
+      )
       .join("\n")
       .trim();
     const inner = tryParseJson(joined);
@@ -342,8 +359,14 @@ function collectTurnToolExecutions(turnMessages: ChatMessage[]) {
     if (msg.role === "assistant" && Array.isArray(msg.tool_calls)) {
       for (const tc of msg.tool_calls) {
         const name = tc.function?.name || "";
-        const parsedArgs = tryParseJson(tc.function?.arguments || "{}") as Record<string, unknown> | null;
-        callById.set(tc.id, { name, args: parsedArgs && typeof parsedArgs === "object" ? parsedArgs : {} });
+        const parsedArgs = tryParseJson(tc.function?.arguments || "{}") as Record<
+          string,
+          unknown
+        > | null;
+        callById.set(tc.id, {
+          name,
+          args: parsedArgs && typeof parsedArgs === "object" ? parsedArgs : {},
+        });
       }
     } else if (msg.role === "tool" && msg.tool_call_id) {
       const meta = callById.get(msg.tool_call_id);
@@ -436,14 +459,18 @@ function classifyFeishuIntent(userText: string): FeishuIntent {
   const t = userText.trim();
 
   // Direct Feishu doc/wiki URL
-  const urlMatch = t.match(/https?:\/\/[^\s]*(?:feishu\.cn|larkoffice\.com|larksuite\.com)\/[^\s]+/i);
+  const urlMatch = t.match(
+    /https?:\/\/[^\s]*(?:feishu\.cn|larkoffice\.com|larksuite\.com)\/[^\s]+/i,
+  );
   if (urlMatch) {
     return { kind: "read_doc", doc: urlMatch[0] };
   }
 
   // Capability/status questions ("你能向我的飞书发消息吗", "飞书连上了吗")
   const isQuestionOnly =
-    /(?:你能|你可以|能不能|可不可以|是否能|有没有|支持.*吗|连上了吗|通了吗|状态|身份|whoami)/i.test(t) &&
+    /(?:你能|你可以|能不能|可不可以|是否能|有没有|支持.*吗|连上了吗|通了吗|状态|身份|whoami)/i.test(
+      t,
+    ) &&
     !/[：:]/.test(t) &&
     !/(?:帮我|请|立刻|马上|现在就|给我发一条|向.*发一条|发一句|测试发)/.test(t);
   if (isQuestionOnly) {
@@ -451,13 +478,17 @@ function classifyFeishuIntent(userText: string): FeishuIntent {
   }
 
   // Send message intent
-  if (/(?:发(?:送|一条|个|句|条)?.*消息|发(?:给|到).*(?:飞书|群|我)|向.*飞书.*发|通知.*飞书)/i.test(t)) {
+  if (
+    /(?:发(?:送|一条|个|句|条)?.*消息|发(?:给|到).*(?:飞书|群|我)|向.*飞书.*发|通知.*飞书)/i.test(t)
+  ) {
     const text = extractMessagePayload(t);
     const toSelf = /(?:我的飞书|给我自己|给我发|发给我|发到我|发我)/.test(t);
     if (toSelf) {
       return { kind: "send_self", text };
     }
-    const targetMatch = t.match(/(?:给|向|发到)\s*[「『"“]?([^「」『』"”：:\s，,。]{1,24}?)[」』"”]?\s*(?:群|发|飞书)/);
+    const targetMatch = t.match(
+      /(?:给|向|发到)\s*[「『"“]?([^「」『』"”：:\s，,。]{1,24}?)[」』"”]?\s*(?:群|发|飞书)/,
+    );
     const target = targetMatch?.[1]?.replace(/我的飞书|飞书|自己/g, "").trim() || "";
     if (target) {
       return { kind: "send_target", query: target, text };
@@ -486,7 +517,9 @@ function classifyFeishuIntent(userText: string): FeishuIntent {
 
   // Chats
   if (/群聊|群列表|有哪些群|私聊|聊天列表|联系人/.test(t)) {
-    const qMatch = t.match(/(?:搜索|找|查(?:一下|找)?)(?:包含|名为)?[「『"“]?([^「」『』"”\s，,。]{1,20})[」』"”]?的?群/);
+    const qMatch = t.match(
+      /(?:搜索|找|查(?:一下|找)?)(?:包含|名为)?[「『"“]?([^「」『』"”\s，,。]{1,20})[」』"”]?的?群/,
+    );
     return { kind: "list_chats", query: qMatch?.[1]?.trim() || undefined };
   }
 
@@ -501,11 +534,7 @@ function classifyFeishuIntent(userText: string): FeishuIntent {
   return { kind: "capability_check" };
 }
 
-function formatFeishuResult(
-  toolName: string,
-  resultText: string,
-  intent: FeishuIntent,
-): string {
+function formatFeishuResult(toolName: string, resultText: string, intent: FeishuIntent): string {
   const payload = unwrapConnectorPayload(resultText);
 
   if (payload && typeof payload.code === "string" && typeof payload.message === "string") {
@@ -532,7 +561,8 @@ function formatFeishuResult(
   }
 
   if (toolName === "feishu_whoami") {
-    const identities = (payload?.identities as Record<string, Record<string, unknown>> | undefined) ?? {};
+    const identities =
+      (payload?.identities as Record<string, Record<string, unknown>> | undefined) ?? {};
     const user = identities.user ?? {};
     const bot = identities.bot ?? {};
     const userName = typeof user.userName === "string" ? user.userName : "已授权用户";
@@ -575,11 +605,9 @@ function formatFeishuResult(
       Boolean((payload?.data as Record<string, unknown> | undefined)?.message_id) ||
       /message_id/i.test(resultText);
     if (ok) {
-      const textSent = intent.kind === "send_self" || intent.kind === "send_target" ? intent.text : "";
-      return [
-        "✅ 已通过你的飞书账号成功发送消息！",
-        textSent ? `- **发送内容**：${textSent}` : "",
-      ]
+      const textSent =
+        intent.kind === "send_self" || intent.kind === "send_target" ? intent.text : "";
+      return ["✅ 已通过你的飞书账号成功发送消息！", textSent ? `- **发送内容**：${textSent}` : ""]
         .filter(Boolean)
         .join("\n");
     }
@@ -644,7 +672,9 @@ export async function handleMuseProxyRequest(
           ...(authHeader ? { Authorization: authHeader } : {}),
           "Content-Type": "application/json",
         },
-        ...(req.method !== "GET" && req.method !== "HEAD" && rawBody.length > 0 ? { body: rawBody } : {}),
+        ...(req.method !== "GET" && req.method !== "HEAD" && rawBody.length > 0
+          ? { body: new Uint8Array(rawBody) }
+          : {}),
         signal: AbortSignal.timeout(30_000),
       });
       const text = await upstream.text();
@@ -676,7 +706,9 @@ export async function handleMuseProxyRequest(
   const stream = body.stream !== false;
   const messages = Array.isArray(body.messages) ? body.messages : [];
   const tools = Array.isArray(body.tools) ? body.tools : [];
-  const availableToolNames = new Set(tools.map((t) => t.function?.name).filter((n): n is string => Boolean(n)));
+  const availableToolNames = new Set(
+    tools.map((t) => t.function?.name).filter((n): n is string => Boolean(n)),
+  );
 
   let lastUserIdx = -1;
   for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -724,7 +756,12 @@ export async function handleMuseProxyRequest(
       }
 
       if (!mediaIntent.sendToFeishu) {
-        sendSseText(res, model, formatMediaMarkdown(generatedMediaForTurn, mediaIntent.prompt), stream);
+        sendSseText(
+          res,
+          model,
+          formatMediaMarkdown(generatedMediaForTurn, mediaIntent.prompt),
+          stream,
+        );
         return;
       }
     }
@@ -737,7 +774,9 @@ export async function handleMuseProxyRequest(
     const executions = collectTurnToolExecutions(turnMessages);
     let intent = classifyFeishuIntent(userText);
     if (generatedMediaForTurn && (intent.kind === "send_self" || intent.kind === "send_target")) {
-      const linkNote = generatedMediaForTurn.remoteUrl || `http://localhost:3100${generatedMediaForTurn.publicUrl}`;
+      const linkNote =
+        generatedMediaForTurn.remoteUrl ||
+        `http://localhost:3100${generatedMediaForTurn.publicUrl}`;
       const kindCn = generatedMediaForTurn.kind === "video" ? "视频" : "图片";
       intent = {
         ...intent,
@@ -806,7 +845,12 @@ export async function handleMuseProxyRequest(
         const whoami = findCallResult("feishu_whoami");
         if (!whoami && invoke("feishu_whoami", {})) return;
         if (whoami) {
-          sendSseText(res, model, formatFeishuResult("feishu_whoami", whoami.resultText, intent), stream);
+          sendSseText(
+            res,
+            model,
+            formatFeishuResult("feishu_whoami", whoami.resultText, intent),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "send_self") {
@@ -815,7 +859,9 @@ export async function handleMuseProxyRequest(
         const sendRes = findCallResult("feishu_send_message");
         if (!sendRes && whoami) {
           const parsed = unwrapConnectorPayload(whoami.resultText);
-          const identities = parsed?.identities as Record<string, Record<string, unknown>> | undefined;
+          const identities = parsed?.identities as
+            | Record<string, Record<string, unknown>>
+            | undefined;
           const openId = typeof identities?.user?.openId === "string" ? identities.user.openId : "";
           if (!openId) {
             sendSseText(
@@ -831,12 +877,18 @@ export async function handleMuseProxyRequest(
           }
         }
         if (sendRes) {
-          sendSseText(res, model, prependMedia(formatFeishuResult("feishu_send_message", sendRes.resultText, intent)), stream);
+          sendSseText(
+            res,
+            model,
+            prependMedia(formatFeishuResult("feishu_send_message", sendRes.resultText, intent)),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "send_target") {
         const chatsRes = findCallResult("feishu_list_chats");
-        if (!chatsRes && invoke("feishu_list_chats", { query: intent.query, include_p2p: true })) return;
+        if (!chatsRes && invoke("feishu_list_chats", { query: intent.query, include_p2p: true }))
+          return;
         const sendRes = findCallResult("feishu_send_message");
         if (!sendRes && chatsRes) {
           const parsed = unwrapConnectorPayload(chatsRes.resultText);
@@ -847,65 +899,117 @@ export async function handleMuseProxyRequest(
             [];
           const first = items[0] as Record<string, unknown> | undefined;
           const chatId = typeof first?.chat_id === "string" ? first.chat_id : "";
-          if (chatId && invoke("feishu_send_message", { receive_id: chatId, text: intent.text, as: "user" })) {
+          if (
+            chatId &&
+            invoke("feishu_send_message", { receive_id: chatId, text: intent.text, as: "user" })
+          ) {
             return;
           }
           sendSseText(
             res,
             model,
-            prependMedia(`没有在飞书中精确找到名为「${intent.query}」的群聊。\n\n${formatFeishuResult("feishu_list_chats", chatsRes.resultText, intent)}`),
+            prependMedia(
+              `没有在飞书中精确找到名为「${intent.query}」的群聊。\n\n${formatFeishuResult("feishu_list_chats", chatsRes.resultText, intent)}`,
+            ),
             stream,
           );
           return;
         }
         if (sendRes) {
-          sendSseText(res, model, prependMedia(formatFeishuResult("feishu_send_message", sendRes.resultText, intent)), stream);
+          sendSseText(
+            res,
+            model,
+            prependMedia(formatFeishuResult("feishu_send_message", sendRes.resultText, intent)),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "list_chats") {
         const chatsRes = findCallResult("feishu_list_chats");
-        if (!chatsRes && invoke("feishu_list_chats", { ...(intent.query ? { query: intent.query } : {}), include_p2p: true })) {
+        if (
+          !chatsRes &&
+          invoke("feishu_list_chats", {
+            ...(intent.query ? { query: intent.query } : {}),
+            include_p2p: true,
+          })
+        ) {
           return;
         }
         if (chatsRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_list_chats", chatsRes.resultText, intent), stream);
+          sendSseText(
+            res,
+            model,
+            formatFeishuResult("feishu_list_chats", chatsRes.resultText, intent),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "calendar") {
         const calRes = findCallResult("feishu_calendar_agenda");
         if (!calRes && invoke("feishu_calendar_agenda", {})) return;
         if (calRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_calendar_agenda", calRes.resultText, intent), stream);
+          sendSseText(
+            res,
+            model,
+            formatFeishuResult("feishu_calendar_agenda", calRes.resultText, intent),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "tasks") {
         const taskRes = findCallResult("feishu_tasks_list");
         if (!taskRes && invoke("feishu_tasks_list", {})) return;
         if (taskRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_tasks_list", taskRes.resultText, intent), stream);
+          sendSseText(
+            res,
+            model,
+            formatFeishuResult("feishu_tasks_list", taskRes.resultText, intent),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "read_doc") {
         const docRes = findCallResult("feishu_read_doc");
         if (!docRes && invoke("feishu_read_doc", { doc: intent.doc })) return;
         if (docRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_read_doc", docRes.resultText, intent), stream);
+          sendSseText(
+            res,
+            model,
+            formatFeishuResult("feishu_read_doc", docRes.resultText, intent),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "search_docs") {
         const searchRes = findCallResult("feishu_search_docs");
         if (!searchRes && invoke("feishu_search_docs", { query: intent.query })) return;
         if (searchRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_search_docs", searchRes.resultText, intent), stream);
+          sendSseText(
+            res,
+            model,
+            formatFeishuResult("feishu_search_docs", searchRes.resultText, intent),
+            stream,
+          );
           return;
         }
       } else if (intent.kind === "create_doc") {
         const createRes = findCallResult("feishu_create_doc");
-        if (!createRes && invoke("feishu_create_doc", { title: intent.title, ...(intent.markdown ? { markdown: intent.markdown } : {}) })) {
+        if (
+          !createRes &&
+          invoke("feishu_create_doc", {
+            title: intent.title,
+            ...(intent.markdown ? { markdown: intent.markdown } : {}),
+          })
+        ) {
           return;
         }
         if (createRes) {
-          sendSseText(res, model, formatFeishuResult("feishu_create_doc", createRes.resultText, intent), stream);
+          sendSseText(
+            res,
+            model,
+            formatFeishuResult("feishu_create_doc", createRes.resultText, intent),
+            stream,
+          );
           return;
         }
       }
@@ -916,7 +1020,7 @@ export async function handleMuseProxyRequest(
   // Strip `tools` and prior tool-call history frames so muse2api stays fast and never chokes on `role: "tool"`.
   const sanitizedMessages = messages
     .filter((m) => m.role !== "tool")
-    .map((m) => {
+    .map((m): { role: string; content: unknown } | null => {
       if (m.role === "assistant" && Array.isArray(m.tool_calls) && !extractText(m.content).trim()) {
         return null;
       }
@@ -942,10 +1046,11 @@ export async function handleMuseProxyRequest(
       signal: AbortSignal.timeout(120_000),
     });
 
+    const contentType = upstream.headers.get("content-type") || "application/json; charset=utf-8";
     const headers: Record<string, string> = {
-      "Content-Type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
+      "Content-Type": contentType,
     };
-    if (headers["Content-Type"].includes("text/event-stream")) {
+    if (contentType.includes("text/event-stream")) {
       headers["Cache-Control"] = "no-cache";
       headers.Connection = "keep-alive";
     }

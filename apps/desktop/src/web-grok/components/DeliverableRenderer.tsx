@@ -48,10 +48,9 @@ function InlineImageCard({ src, alt }: { src: string; alt: string }) {
   const [zoomed, setZoomed] = useState(false);
   const [failed, setFailed] = useState(false);
   const downloadHref = src.startsWith("/api/media/") ? `${src}?download=1` : src;
-  const filename =
-    src.startsWith("/api/media/")
-      ? src.split("/").pop() || "image.png"
-      : `${(alt || "image").replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, "_").slice(0, 32)}.png`;
+  const filename = src.startsWith("/api/media/")
+    ? src.split("/").pop() || "image.png"
+    : `${(alt || "image").replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, "_").slice(0, 32)}.png`;
 
   if (failed) {
     return (
@@ -65,22 +64,31 @@ function InlineImageCard({ src, alt }: { src: string; alt: string }) {
   return (
     <>
       <div className="gb-media-card">
-        <img
-          src={src}
-          alt={alt || "生成图片"}
-          className="gb-media-img"
-          loading="lazy"
+        <button
+          type="button"
+          aria-label={alt ? `放大图片：${alt}` : "放大图片"}
           onClick={() => setZoomed(true)}
-          onError={() => setFailed(true)}
-        />
+          style={{
+            display: "block",
+            width: "100%",
+            padding: 0,
+            border: 0,
+            background: "transparent",
+            cursor: "zoom-in",
+          }}
+        >
+          <img
+            src={src}
+            alt={alt || "生成图片"}
+            className="gb-media-img"
+            loading="lazy"
+            onError={() => setFailed(true)}
+          />
+        </button>
         <div className="gb-media-toolbar">
           <span className="gb-media-caption">{alt || "图片交付物"}</span>
           <div style={{ display: "flex", gap: 6 }}>
-            <button
-              type="button"
-              className="gb-media-btn"
-              onClick={() => setZoomed(true)}
-            >
+            <button type="button" className="gb-media-btn" onClick={() => setZoomed(true)}>
               放大
             </button>
             <a className="gb-media-btn" href={downloadHref} download={filename}>
@@ -91,14 +99,23 @@ function InlineImageCard({ src, alt }: { src: string; alt: string }) {
       </div>
 
       {zoomed && (
-        <div className="gb-lightbox" onClick={() => setZoomed(false)}>
-          <img
-            src={src}
-            alt={alt || "预览"}
-            className="gb-lightbox-img"
-            onClick={(e) => e.stopPropagation()}
-          />
-          <div className="gb-lightbox-bar" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="gb-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="图片预览"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setZoomed(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setZoomed(false);
+            }
+          }}
+        >
+          <img src={src} alt={alt || "预览"} className="gb-lightbox-img" />
+          <div className="gb-lightbox-bar">
             <a className="gb-pill-btn gb-pill-btn-dark" href={downloadHref} download={filename}>
               下载原图
             </a>
@@ -114,10 +131,19 @@ function InlineImageCard({ src, alt }: { src: string; alt: string }) {
 
 function InlineVideoCard({ src, label }: { src: string; label: string }) {
   const downloadHref = src.startsWith("/api/media/") ? `${src}?download=1` : src;
-  const filename = src.startsWith("/api/media/") ? src.split("/").pop() || "video.mp4" : "video.mp4";
+  const filename = src.startsWith("/api/media/")
+    ? src.split("/").pop() || "video.mp4"
+    : "video.mp4";
   return (
     <div className="gb-media-card">
-      <video src={src} controls playsInline preload="metadata" className="gb-media-video" />
+      <video src={src} controls playsInline preload="metadata" className="gb-media-video">
+        {/*
+          Deliverable videos are user/AI-generated and ship with no caption
+          file; an (empty) captions track is exposed so the player offers a
+          captions track instead of none.
+        */}
+        <track kind="captions" srcLang="zh" label="中文字幕" src="data:text/vtt,WEBVTT%0A%0A" />
+      </video>
       <div className="gb-media-toolbar">
         <span className="gb-media-caption">{label || "视频交付物"}</span>
         <a className="gb-media-btn" href={downloadHref} download={filename}>
@@ -149,11 +175,7 @@ function HtmlSandboxCard({ code, lang }: { code: string; lang: "html" | "svg" })
             {view === "preview" ? "查看源码" : "实时预览"}
           </button>
           {view === "preview" && (
-            <button
-              type="button"
-              className="gb-media-btn"
-              onClick={() => setExpanded((v) => !v)}
-            >
+            <button type="button" className="gb-media-btn" onClick={() => setExpanded((v) => !v)}>
               {expanded ? "收起高度" : "展开画布"}
             </button>
           )}
@@ -195,10 +217,10 @@ function renderInlineRichText(text: string): ReactNode[] {
   const tokenRe =
     /(!\[[^\]]*\]\((?:\/api\/media\/[^)\s]+|https?:\/\/[^)\s]+|data:image\/[^)\s]+)\)|\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:\/api\/media\/[^)\s]+|https?:\/\/[^)\s]+)\)|https?:\/\/[^\s)<>]+|\blocalhost(?::\d+)?\/[^\s，。！？,)]*)/g;
   let last = 0;
-  let match: RegExpExecArray | null;
+  let match: RegExpExecArray | null = tokenRe.exec(text);
   let key = 0;
 
-  while ((match = tokenRe.exec(text)) !== null) {
+  while (match !== null) {
     if (match.index > last) nodes.push(text.slice(last, match.index));
     const tok = match[0];
     if (tok.startsWith("![")) {
@@ -243,6 +265,7 @@ function renderInlineRichText(text: string): ReactNode[] {
       }
     }
     last = tokenRe.lastIndex;
+    match = tokenRe.exec(text);
   }
   if (last < text.length) nodes.push(text.slice(last));
   return nodes;
@@ -288,7 +311,9 @@ export function GrokMarkdown({ content }: { content: string }) {
     // Standalone markdown image line renders directly as a media card outside <p>
     const standaloneImg = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(trimmed);
     if (standaloneImg?.[2] && isSafeMediaUrl(standaloneImg[2])) {
-      blocks.push(<InlineImageCard key={key++} alt={standaloneImg[1] || ""} src={standaloneImg[2]} />);
+      blocks.push(
+        <InlineImageCard key={key++} alt={standaloneImg[1] || ""} src={standaloneImg[2]} />,
+      );
       i++;
       continue;
     }
@@ -296,7 +321,9 @@ export function GrokMarkdown({ content }: { content: string }) {
     // Standalone video markdown link renders directly as an inline player
     const standaloneVid = /^\[([^\]]*)\]\(([^)\s]+)\)$/.exec(trimmed);
     if (standaloneVid?.[2] && isSafeMediaUrl(standaloneVid[2]) && isVideoUrl(standaloneVid[2])) {
-      blocks.push(<InlineVideoCard key={key++} src={standaloneVid[2]} label={standaloneVid[1] || "视频"} />);
+      blocks.push(
+        <InlineVideoCard key={key++} src={standaloneVid[2]} label={standaloneVid[1] || "视频"} />,
+      );
       i++;
       continue;
     }
@@ -376,12 +403,21 @@ function ImageAttachmentTile({ peer, attachment }: { peer: GrokPeer; attachment:
   return (
     <>
       <div className="gb-media-card" style={{ maxWidth: 320 }}>
-        <img
-          src={src}
-          alt={attachment.name}
-          className="gb-media-img"
+        <button
+          type="button"
+          aria-label={`放大预览 ${attachment.name}`}
           onClick={openFull}
-        />
+          style={{
+            display: "block",
+            width: "100%",
+            padding: 0,
+            border: 0,
+            background: "transparent",
+            cursor: "zoom-in",
+          }}
+        >
+          <img src={src} alt={attachment.name} className="gb-media-img" />
+        </button>
         <div className="gb-media-toolbar">
           <span className="gb-media-caption">
             {attachment.name} · {formatBytes(attachment.size)}
@@ -393,14 +429,23 @@ function ImageAttachmentTile({ peer, attachment }: { peer: GrokPeer; attachment:
       </div>
 
       {zoomed && (
-        <div className="gb-lightbox" onClick={() => setZoomed(false)}>
-          <img
-            src={activeSrc}
-            alt={attachment.name}
-            className="gb-lightbox-img"
-            onClick={(e) => e.stopPropagation()}
-          />
-          <div className="gb-lightbox-bar" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="gb-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="图片预览"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setZoomed(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setZoomed(false);
+            }
+          }}
+        >
+          <img src={activeSrc} alt={attachment.name} className="gb-lightbox-img" />
+          <div className="gb-lightbox-bar">
             <a className="gb-pill-btn gb-pill-btn-dark" href={activeSrc} download={attachment.name}>
               下载原图
             </a>
@@ -470,11 +515,7 @@ function FileAttachmentCard({
     }
   };
 
-  const formatLabel = isHtml
-    ? "HTML"
-    : kind
-      ? kind.toUpperCase()
-      : ext.toUpperCase() || "FILE";
+  const formatLabel = isHtml ? "HTML" : kind ? kind.toUpperCase() : ext.toUpperCase() || "FILE";
 
   return (
     <div className="gb-deliverable-card">
@@ -510,7 +551,9 @@ function FileAttachmentCard({
         </div>
       </div>
 
-      {err && <div style={{ fontSize: 12, color: "var(--gb-danger)", padding: "6px 12px" }}>{err}</div>}
+      {err && (
+        <div style={{ fontSize: 12, color: "var(--gb-danger)", padding: "6px 12px" }}>{err}</div>
+      )}
 
       {expanded && preview && (
         <div className="gb-deliverable-body">

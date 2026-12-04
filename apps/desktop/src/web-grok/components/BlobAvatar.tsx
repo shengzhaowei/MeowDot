@@ -349,7 +349,9 @@ function bindGlobalPointer() {
   if (listenersBound || typeof window === "undefined") return;
   listenersBound = true;
   window.addEventListener("pointermove", onGlobalPointerMove, { passive: true });
-  document.documentElement.addEventListener("pointerleave", onGlobalPointerLeave, { passive: true });
+  document.documentElement.addEventListener("pointerleave", onGlobalPointerLeave, {
+    passive: true,
+  });
   window.addEventListener("blur", onGlobalPointerLeave, { passive: true });
 }
 
@@ -424,8 +426,24 @@ function HoloSvgBody({ variant }: { variant: "prism-heart" | "aurora-cloud" }) {
           fill="#ffffff"
           fillOpacity="0.68"
         />
-        <ellipse cx="59" cy="113" rx="12" ry="7.5" fill="#ff5a9d" fillOpacity="0.58" filter={`url(#${uid}-cheek)`} />
-        <ellipse cx="141" cy="113" rx="12" ry="7.5" fill="#ff5a9d" fillOpacity="0.58" filter={`url(#${uid}-cheek)`} />
+        <ellipse
+          cx="59"
+          cy="113"
+          rx="12"
+          ry="7.5"
+          fill="#ff5a9d"
+          fillOpacity="0.58"
+          filter={`url(#${uid}-cheek)`}
+        />
+        <ellipse
+          cx="141"
+          cy="113"
+          rx="12"
+          ry="7.5"
+          fill="#ff5a9d"
+          fillOpacity="0.58"
+          filter={`url(#${uid}-cheek)`}
+        />
       </svg>
     );
   }
@@ -485,8 +503,24 @@ function HoloSvgBody({ variant }: { variant: "prism-heart" | "aurora-cloud" }) {
         fill="#ffffff"
         fillOpacity="0.65"
       />
-      <ellipse cx="56" cy="122" rx="12" ry="7.2" fill="#ff5a9d" fillOpacity="0.56" filter={`url(#${uid}-ccheek)`} />
-      <ellipse cx="144" cy="122" rx="12" ry="7.2" fill="#ff5a9d" fillOpacity="0.56" filter={`url(#${uid}-ccheek)`} />
+      <ellipse
+        cx="56"
+        cy="122"
+        rx="12"
+        ry="7.2"
+        fill="#ff5a9d"
+        fillOpacity="0.56"
+        filter={`url(#${uid}-ccheek)`}
+      />
+      <ellipse
+        cx="144"
+        cy="122"
+        rx="12"
+        ry="7.2"
+        fill="#ff5a9d"
+        fillOpacity="0.56"
+        filter={`url(#${uid}-ccheek)`}
+      />
     </svg>
   );
 }
@@ -554,9 +588,7 @@ export function BlobAvatar({
     let alive = true;
 
     const scheduleNext = (initial = false) => {
-      const base = initial
-        ? 800 + (hashString(id) % 2400)
-        : 2400 + Math.random() * 3200;
+      const base = initial ? 800 + (hashString(id) % 2400) : 2400 + Math.random() * 3200;
       timer = window.setTimeout(() => {
         if (!alive) return;
         setBlinking(true);
@@ -680,21 +712,45 @@ export function BlobAvatar({
         )}
 
         {/* Live pointer-tracking & blinking eyes */}
-        {rig.eyes.map((eye, idx) => (
-          <i key={idx} className="hm-eye" style={boxStyle(eye)}>
+        {rig.eyes.map((eye) => (
+          <i key={eye.src} className="hm-eye" style={boxStyle(eye)}>
             <img className="hm-pupil" src={eye.src} alt="" draggable={false} />
           </i>
         ))}
 
         {/* Glossy smile */}
-        <img className="hm-smile" style={boxStyle(rig.mouth)} src={rig.mouth.src} alt="" draggable={false} />
+        <img
+          className="hm-smile"
+          style={boxStyle(rig.mouth)}
+          src={rig.mouth.src}
+          alt=""
+          draggable={false}
+        />
 
         {/* Hover Joy expression */}
-        <img className="hm-joy" style={boxStyle(rig.joy)} src={rig.joy.src} alt="" draggable={false} />
+        <img
+          className="hm-joy"
+          style={boxStyle(rig.joy)}
+          src={rig.joy.src}
+          alt=""
+          draggable={false}
+        />
 
         {/* Poke / Ouch expression (> <) + glossy blue sweat drop */}
-        <img className="hm-ouch" style={boxStyle(rig.ouch)} src={rig.ouch.src} alt="" draggable={false} />
-        <img className="hm-drip" style={boxStyle(rig.sweat)} src={rig.sweat.src} alt="" draggable={false} />
+        <img
+          className="hm-ouch"
+          style={boxStyle(rig.ouch)}
+          src={rig.ouch.src}
+          alt=""
+          draggable={false}
+        />
+        <img
+          className="hm-drip"
+          style={boxStyle(rig.sweat)}
+          src={rig.sweat.src}
+          alt=""
+          draggable={false}
+        />
       </span>
     </span>
   );

@@ -133,7 +133,9 @@ button {
   justify-content: center;
   color: var(--gb-text-2);
   background: transparent;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-icon-circle:hover {
@@ -217,7 +219,10 @@ button {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+  transition:
+    opacity 120ms ease,
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-pin-tile-wrap:hover .gb-pin-more,
@@ -297,7 +302,10 @@ button {
   background: transparent;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+  transition:
+    opacity 120ms ease,
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-row-wrap:hover .gb-row-more,
@@ -391,7 +399,9 @@ button {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--gb-text-2);
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-folder-toggle:hover {
@@ -420,7 +430,10 @@ button {
   justify-content: center;
   color: var(--gb-text-3);
   opacity: 0;
-  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+  transition:
+    opacity 120ms ease,
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-folder-header:hover .gb-folder-del {
@@ -459,7 +472,9 @@ button {
   align-items: center;
   justify-content: center;
   color: var(--gb-text-2);
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-section-add:hover {
@@ -545,7 +560,9 @@ button {
   justify-content: center;
   color: var(--gb-text-2);
   flex-shrink: 0;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-apps-trigger:hover {
@@ -655,7 +672,9 @@ button {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--gb-text);
-  transition: transform 120ms ease, background 120ms ease;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
 }
 
 .gb-header-pill:hover {
@@ -851,7 +870,9 @@ button {
   background: var(--gb-surface);
   border: 1px solid var(--gb-border-strong);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .gb-composer-pill:focus-within {
@@ -869,7 +890,9 @@ button {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-composer-plus:hover {
@@ -905,7 +928,9 @@ button {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
 }
 
 .gb-composer-send:hover:not(:disabled) {
@@ -979,7 +1004,9 @@ button {
   font-weight: 500;
   background: var(--gb-subtle);
   color: var(--gb-text);
-  transition: background 120ms ease, opacity 120ms ease;
+  transition:
+    background 120ms ease,
+    opacity 120ms ease;
 }
 
 .gb-pill-btn:hover:not(:disabled) {
@@ -1223,7 +1250,9 @@ button {
   font-style: normal;
   pointer-events: none;
   transform-origin: center 55%;
-  transition: opacity 90ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition:
+    opacity 90ms ease,
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .hm-pupil {
@@ -1240,7 +1269,9 @@ button {
   height: auto;
   pointer-events: none;
   transform: translate3d(calc(var(--hm-ex) * 0.35), calc(var(--hm-ey) * 0.35), 0);
-  transition: opacity 90ms ease, transform 180ms var(--hm-spring);
+  transition:
+    opacity 90ms ease,
+    transform 180ms var(--hm-spring);
 }
 
 /* Blink state */
@@ -1255,7 +1286,9 @@ button {
   pointer-events: none;
   opacity: 0;
   transform: scale(0.68);
-  transition: opacity 100ms ease, transform 320ms var(--hm-spring);
+  transition:
+    opacity 100ms ease,
+    transform 320ms var(--hm-spring);
 }
 
 .hm-mascot[data-joy="true"] .hm-joy {
@@ -1276,7 +1309,9 @@ button {
   pointer-events: none;
   opacity: 0;
   transform: scale(0.6);
-  transition: opacity 80ms ease, transform 220ms var(--hm-spring);
+  transition:
+    opacity 80ms ease,
+    transform 220ms var(--hm-spring);
 }
 
 .hm-drip {
@@ -1285,7 +1320,9 @@ button {
   pointer-events: none;
   opacity: 0;
   transform: translateY(-42%) scale(0.68);
-  transition: opacity 140ms ease, transform 340ms var(--hm-spring);
+  transition:
+    opacity 140ms ease,
+    transform 340ms var(--hm-spring);
 }
 
 .hm-mascot[data-ouch="true"] .hm-eye {
@@ -1319,7 +1356,9 @@ button {
   opacity: 0.24;
   pointer-events: none;
   animation: hmAuraRotate 9s linear infinite;
-  transition: opacity 220ms ease, transform 260ms ease;
+  transition:
+    opacity 220ms ease,
+    transform 260ms ease;
 }
 
 :root[data-theme="dark"] .hm-aura {
@@ -1401,15 +1440,40 @@ button {
   animation: hmSparkPop 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.hm-spark-1 { background: #ff7aa8; --sx: -36px; --sy: -28px; }
-.hm-spark-2 { background: #ffcf6b; --sx: 38px; --sy: -24px; }
-.hm-spark-3 { background: #4fd9a0; --sx: -42px; --sy: 10px; }
-.hm-spark-4 { background: #4fb2ff; --sx: 40px; --sy: 14px; }
-.hm-spark-5 { background: #a78bfa; --sx: 0px; --sy: -44px; }
-.hm-spark-6 { background: #f472b6; --sx: 16px; --sy: 36px; }
+.hm-spark-1 {
+  background: #ff7aa8;
+  --sx: -36px;
+  --sy: -28px;
+}
+.hm-spark-2 {
+  background: #ffcf6b;
+  --sx: 38px;
+  --sy: -24px;
+}
+.hm-spark-3 {
+  background: #4fd9a0;
+  --sx: -42px;
+  --sy: 10px;
+}
+.hm-spark-4 {
+  background: #4fb2ff;
+  --sx: 40px;
+  --sy: 14px;
+}
+.hm-spark-5 {
+  background: #a78bfa;
+  --sx: 0px;
+  --sy: -44px;
+}
+.hm-spark-6 {
+  background: #f472b6;
+  --sx: 16px;
+  --sy: 36px;
+}
 
 @keyframes hmFloat {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) rotate(-1.2deg);
   }
   50% {
@@ -1418,7 +1482,8 @@ button {
 }
 
 @keyframes hmThinkBounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) scale(1, 1) rotate(-3deg);
   }
   45% {
@@ -1442,11 +1507,14 @@ button {
 }
 
 @keyframes hmHoloShimmer {
-  0%, 100% {
-    filter: drop-shadow(0 4px 10px rgba(167, 139, 250, 0.25)) hue-rotate(var(--hm-hue)) saturate(1.06);
+  0%,
+  100% {
+    filter: drop-shadow(0 4px 10px rgba(167, 139, 250, 0.25)) hue-rotate(var(--hm-hue))
+      saturate(1.06);
   }
   50% {
-    filter: drop-shadow(0 6px 14px rgba(107, 226, 255, 0.34)) hue-rotate(calc(var(--hm-hue) + 22deg)) saturate(1.16);
+    filter: drop-shadow(0 6px 14px rgba(107, 226, 255, 0.34))
+      hue-rotate(calc(var(--hm-hue) + 22deg)) saturate(1.16);
   }
 }
 
@@ -1469,7 +1537,8 @@ button {
 }
 
 @keyframes hmTwinkle {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0;
     transform: scale(0.3) rotate(0deg);
   }
@@ -1702,7 +1771,9 @@ button {
   font-weight: 500;
   color: var(--gb-text-2);
   white-space: nowrap;
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .gb-drawer-tab:hover {

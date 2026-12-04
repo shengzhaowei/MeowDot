@@ -73,7 +73,10 @@ export function installWebBridge(): void {
   const platform = detectPlatform();
   const startedAt = new Date().toISOString();
   const instanceId = crypto.randomUUID();
-  let preferences = { exitBehavior: "continue" as const, startAtLogin: false };
+  let preferences: { exitBehavior: "stop" | "continue"; startAtLogin: boolean } = {
+    exitBehavior: "continue",
+    startAtLogin: false,
+  };
 
   const unsupportedUpdateState = {
     phase: "idle" as const,
@@ -123,7 +126,9 @@ export function installWebBridge(): void {
           },
         };
       },
-      async preferences(patch: Partial<{ exitBehavior: "stop" | "continue"; startAtLogin: boolean }>) {
+      async preferences(
+        patch: Partial<{ exitBehavior: "stop" | "continue"; startAtLogin: boolean }>,
+      ) {
         preferences = { ...preferences, ...patch };
         return pibotApi.background.serviceState();
       },

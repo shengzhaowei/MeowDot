@@ -112,13 +112,19 @@ export async function detectGcloudAdc(): Promise<{ available: boolean; projectId
 
 export async function mintGcloudAdcToken(): Promise<{ accessToken: string; projectId?: string }> {
   const cmd = process.platform === "win32" ? "gcloud.cmd" : "gcloud";
-  const { stdout } = await execFileAsync(cmd, ["auth", "application-default", "print-access-token"], {
-    timeout: 12_000,
-    windowsHide: true,
-  });
+  const { stdout } = await execFileAsync(
+    cmd,
+    ["auth", "application-default", "print-access-token"],
+    {
+      timeout: 12_000,
+      windowsHide: true,
+    },
+  );
   const accessToken = stdout.trim();
   if (!accessToken) {
-    throw new Error("未获取到本机 gcloud ADC Token，请先运行 `gcloud auth application-default login`");
+    throw new Error(
+      "未获取到本机 gcloud ADC Token，请先运行 `gcloud auth application-default login`",
+    );
   }
   const detected = await detectGcloudAdc();
   return { accessToken, projectId: detected.projectId };
@@ -168,7 +174,9 @@ export function startGoogleNotebookOAuth(input: {
   return session;
 }
 
-export function getGoogleNotebookSession(sessionId: string): GoogleNotebookOAuthSession | undefined {
+export function getGoogleNotebookSession(
+  sessionId: string,
+): GoogleNotebookOAuthSession | undefined {
   return sessionsById.get(sessionId);
 }
 

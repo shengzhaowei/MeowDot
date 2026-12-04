@@ -1,5 +1,5 @@
 import type { BuiltinApp, Connector, PluginInstallation, PluginSummary } from "@pibot/protocol";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GrokPeer } from "../rpc-client.tsx";
 import {
   CheckIcon,
@@ -73,7 +73,8 @@ interface GoogleNotebookOAuthSessionView {
 const CATEGORIES = ["全部", "效率与知识库", "通信协作", "内置应用", "MCP 连接器", "技能"] as const;
 const FEISHU_PLUGIN_ID = "feishu.app";
 const GOOGLE_NOTEBOOK_PLUGIN_ID = "google.notebook";
-const GOOGLE_NOTEBOOK_DOCS_URL = "https://developers.google.com/notebook/docs/mcp#other-mcp-clients";
+const GOOGLE_NOTEBOOK_DOCS_URL =
+  "https://developers.google.com/notebook/docs/mcp#other-mcp-clients";
 
 const FEISHU_CAPABILITIES = [
   "收发与搜索消息",
@@ -257,20 +258,22 @@ export function ConnectAppsModal({
 
   const pollTimerRef = useRef<number | null>(null);
 
-  const stopPolling = () => {
+  const stopPolling = useCallback(() => {
     if (pollTimerRef.current !== null) {
       window.clearInterval(pollTimerRef.current);
       pollTimerRef.current = null;
     }
-  };
+  }, []);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!peer) return;
     setLoading(true);
     try {
       const [appsRes, availRes, listRes, connRes, skillRes] = await Promise.all([
         peer.call("apps.list", {}).catch(() => ({ items: [] })),
-        peer.call("plugins.available", { limit: 100 }).catch(() => ({ items: [], nextBefore: null })),
+        peer
+          .call("plugins.available", { limit: 100 })
+          .catch(() => ({ items: [], nextBefore: null })),
         peer.call("plugins.list", { limit: 100 }).catch(() => ({ items: [], nextCursor: null })),
         peer.call("connectors.list", { limit: 100 }).catch(() => ({ items: [], nextCursor: null })),
         peer
@@ -292,9 +295,9 @@ export function ConnectAppsModal({
     } finally {
       setLoading(false);
     }
-  };
+  }, [peer]);
 
-  const loadFeishuCliStatus = async (): Promise<LarkCliStatus | null> => {
+  const loadFeishuCliStatus = useCallback(async (): Promise<LarkCliStatus | null> => {
     setCliLoading(true);
     try {
       const res = await fetch("/api/integrations/feishu/cli-status");
@@ -306,16 +309,19 @@ export function ConnectAppsModal({
     } finally {
       setCliLoading(false);
     }
-  };
+  }, []);
 
-  const loadNotebookStatus = async (): Promise<GoogleNotebookStatus | null> => {
+  const loadNotebookStatus = useCallback(async (): Promise<GoogleNotebookStatus | null> => {
     setNotebookLoading(true);
     try {
       const res = await fetch("/api/integrations/google-notebook/status");
       const data = (await res.json()) as GoogleNotebookStatus;
       setNotebookStatus(data);
-      if (data.projectId && !nbProjectId) {
-        setNbProjectId(data.projectId);
+      const projectId = data.projectId;
+      if (projectId) {
+        // Functional update so this loader does not depend on nbProjectId:
+        // it only fills the field when the user has not typed one yet.
+        setNbProjectId((prev) => (prev ? prev : projectId));
       }
       return data;
     } catch {
@@ -323,7 +329,7 @@ export function ConnectAppsModal({
     } finally {
       setNotebookLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -344,7 +350,7 @@ export function ConnectAppsModal({
       stopPolling();
     }
     return () => stopPolling();
-  }, [open, peer]);
+  }, [open, stopPolling, load, loadFeishuCliStatus, loadNotebookStatus]);
 
   const feishuPlugin = useMemo(
     () =>
@@ -362,7 +368,7 @@ export function ConnectAppsModal({
   const feishuConnector = useMemo(
     () =>
       feishuPlugin
-        ? connectors.find((c) => c.pluginInstallationId === feishuPlugin.installationId) ?? null
+        ? (connectors.find((c) => c.pluginInstallationId === feishuPlugin.installationId) ?? null)
         : null,
     [feishuPlugin, connectors],
   );
@@ -381,7 +387,7 @@ export function ConnectAppsModal({
   const notebookConnector = useMemo(
     () =>
       notebookPlugin
-        ? connectors.find((c) => c.pluginInstallationId === notebookPlugin.installationId) ?? null
+        ? (connectors.find((c) => c.pluginInstallationId === notebookPlugin.installationId) ?? null)
         : null,
     [notebookPlugin, connectors],
   );
@@ -389,7 +395,8 @@ export function ConnectAppsModal({
   const connectedCount = useMemo(
     () =>
       installed.filter((p) => p.enabled).length +
-      connectors.filter((c) => c.enabled && !c.installationId).length,
+      connectors.filter((c) => c.enabled && !installed.some((p) => p.id === c.pluginInstallationId))
+        .length,
     [installed, connectors],
   );
 
@@ -471,7 +478,8 @@ export function ConnectAppsModal({
     }
 
     return rows.filter((item) => {
-      if (category === "技能" || category === "效率与知识库" || category === "通信协作") return false;
+      if (category === "技能" || category === "效率与知识库" || category === "通信协作")
+        return false;
       if (category !== "全部" && item.kind !== category) return false;
       if (q && !item.name.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) {
         return false;
@@ -494,7 +502,10 @@ export function ConnectAppsModal({
     if (!firstMode) return;
     let token: string | undefined;
     if (firstMode.auth === "bearer") {
-      const entered = window.prompt(`请输入 ${app.name.zh || app.name.en} 的访问令牌（Token）：`, "");
+      const entered = window.prompt(
+        `请输入 ${app.name.zh || app.name.en} 的访问令牌（Token）：`,
+        "",
+      );
       if (!entered?.trim()) return;
       token = entered.trim();
     }
@@ -671,7 +682,9 @@ export function ConnectAppsModal({
     setFeishuSubmitting(true);
     try {
       const endpoint =
-        kind === "init" ? "/api/integrations/feishu/cli-init" : "/api/integrations/feishu/cli-login";
+        kind === "init"
+          ? "/api/integrations/feishu/cli-init"
+          : "/api/integrations/feishu/cli-login";
       const resp = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1040,7 +1053,9 @@ export function ConnectAppsModal({
   };
 
   const clearNotebookLocalAuth = async () => {
-    await fetch("/api/integrations/google-notebook/clear", { method: "POST" }).catch(() => undefined);
+    await fetch("/api/integrations/google-notebook/clear", { method: "POST" }).catch(
+      () => undefined,
+    );
     setNbOAuthSession(null);
     setNbSuccessMsg("已清除本机保存的 Google NotebookLM OAuth 凭证。");
     await loadNotebookStatus();
@@ -1084,8 +1099,28 @@ export function ConnectAppsModal({
   if (!open) return null;
 
   return (
-    <div className="gb-modal-backdrop" onClick={onClose}>
-      <div className="gb-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="gb-modal-backdrop">
+      {/* Real button (not a div with a role): a <button> cannot wrap the
+          modal — the modal contains buttons, and nested <button>s would
+          mangle the DOM. This dismiss button is layered behind the modal
+          (negative z-index inside the backdrop's stacking context) so it
+          only receives clicks on the backdrop area itself. Keyboard users
+          get Enter/Space activation natively from the button. */}
+      <button
+        type="button"
+        aria-label="关闭弹窗"
+        onClick={onClose}
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: -1,
+          background: "transparent",
+          border: "none",
+          padding: 0,
+          margin: 0,
+        }}
+      />
+      <div className="gb-modal">
         {view === "apps" ? (
           <>
             {/* Header */}
@@ -1120,11 +1155,7 @@ export function ConnectAppsModal({
                             width: 18,
                             height: 18,
                             borderRadius: 5,
-                            background: isFeishu
-                              ? "#EEF4FF"
-                              : isNotebook
-                                ? "#E8F0FE"
-                                : t.bg,
+                            background: isFeishu ? "#EEF4FF" : isNotebook ? "#E8F0FE" : t.bg,
                             color: t.fg,
                             fontSize: 10,
                             fontWeight: 700,
@@ -1251,7 +1282,14 @@ export function ConnectAppsModal({
                         {/* Featured Domestic App: Feishu (Zero-input QR Auth) */}
                         {showFeishuCard && (
                           <div className="gb-app-row">
-                            <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 11,
+                                minWidth: 0,
+                              }}
+                            >
                               <span
                                 className="gb-app-icon"
                                 style={{
@@ -1288,7 +1326,7 @@ export function ConnectAppsModal({
                                     whiteSpace: "nowrap",
                                   }}
                                 >
-                                  {feishuConnector?.status === "connecting"
+                                  {feishuConnector?.status === "starting"
                                     ? "正在握手加载飞书全功能工具…"
                                     : "扫码免配 · 消息、云文档、知识库、日程、会议妙记"}
                                 </div>
@@ -1325,7 +1363,14 @@ export function ConnectAppsModal({
                         {/* Featured Official Google MCP: Google NotebookLM */}
                         {showNotebookCard && (
                           <div className="gb-app-row">
-                            <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 11,
+                                minWidth: 0,
+                              }}
+                            >
                               <span
                                 className="gb-app-icon"
                                 style={{
@@ -1347,11 +1392,11 @@ export function ConnectAppsModal({
                                 >
                                   <span>Google NotebookLM</span>
                                   {notebookPlugin?.enabled && notebookPlugin.toolCount > 0 && (
-                                    <span className="gb-badge">{notebookPlugin.toolCount} 工具</span>
+                                    <span className="gb-badge">
+                                      {notebookPlugin.toolCount} 工具
+                                    </span>
                                   )}
-                                  {!notebookPlugin && (
-                                    <span className="gb-badge">官方 MCP</span>
-                                  )}
+                                  {!notebookPlugin && <span className="gb-badge">官方 MCP</span>}
                                 </div>
                                 <div
                                   style={{
@@ -1362,7 +1407,7 @@ export function ConnectAppsModal({
                                     whiteSpace: "nowrap",
                                   }}
                                 >
-                                  {notebookConnector?.status === "connecting"
+                                  {notebookConnector?.status === "starting"
                                     ? "正在连接 notebook.googleapis.com/mcp…"
                                     : "笔记本管理、导入网页 / YouTube / Markdown 资料"}
                                 </div>
@@ -1400,7 +1445,14 @@ export function ConnectAppsModal({
                           const tint = appTint(app.name);
                           return (
                             <div key={app.id} className="gb-app-row">
-                              <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 11,
+                                  minWidth: 0,
+                                }}
+                              >
                                 <span
                                   className="gb-app-icon"
                                   style={{ background: tint.bg, color: tint.fg }}
@@ -1476,7 +1528,14 @@ export function ConnectAppsModal({
                           const tint = appTint(sk.name);
                           return (
                             <div key={sk.skillId} className="gb-app-row">
-                              <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 11,
+                                  minWidth: 0,
+                                }}
+                              >
                                 <span
                                   className="gb-app-icon"
                                   style={{ background: tint.bg, color: tint.fg }}
@@ -1498,7 +1557,9 @@ export function ConnectAppsModal({
                                   </div>
                                 </div>
                               </div>
-                              <span style={{ fontSize: 12, color: "var(--gb-green)", fontWeight: 500 }}>
+                              <span
+                                style={{ fontSize: 12, color: "var(--gb-green)", fontWeight: 500 }}
+                              >
                                 可用
                               </span>
                             </div>
@@ -1512,7 +1573,13 @@ export function ConnectAppsModal({
                     !showNotebookCard &&
                     filteredApps.length === 0 &&
                     filteredSkills.length === 0 && (
-                      <div style={{ textAlign: "center", padding: "36px 0", color: "var(--gb-text-2)" }}>
+                      <div
+                        style={{
+                          textAlign: "center",
+                          padding: "36px 0",
+                          color: "var(--gb-text-2)",
+                        }}
+                      >
                         没有找到匹配的应用或技能，可点击右上角「已连接」导入自定义 MCP 配置。
                       </div>
                     )}
@@ -1547,9 +1614,19 @@ export function ConnectAppsModal({
               </button>
             </div>
 
-            <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div
+              className="gb-modal-body"
+              style={{ display: "flex", flexDirection: "column", gap: 16 }}
+            >
               {/* Title + Status */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span
                     className="gb-app-icon"
@@ -1564,7 +1641,9 @@ export function ConnectAppsModal({
                     <FeishuLogo size={26} />
                   </span>
                   <div>
-                    <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>连接飞书（免填配置 · 扫码即用）</h2>
+                    <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>
+                      连接飞书（免填配置 · 扫码即用）
+                    </h2>
                     <div style={{ fontSize: 12, color: "var(--gb-text-2)", marginTop: 2 }}>
                       参考 Trae 官方飞书 CLI 集成方式，无需手动复制 App ID / App Secret
                     </div>
@@ -1666,7 +1745,9 @@ export function ConnectAppsModal({
                 }}
               >
                 {cliLoading && !cliStatus ? (
-                  <div style={{ textAlign: "center", padding: "18px 0", color: "var(--gb-text-2)" }}>
+                  <div
+                    style={{ textAlign: "center", padding: "18px 0", color: "var(--gb-text-2)" }}
+                  >
                     正在检测本机飞书 CLI 环境…
                   </div>
                 ) : !cliStatus?.installed ? (
@@ -1741,7 +1822,14 @@ export function ConnectAppsModal({
                       </div>
                     )}
 
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: 8,
+                        flexWrap: "wrap",
+                        justifyContent: "center",
+                      }}
+                    >
                       {qrSession.verificationUrl && (
                         <a
                           href={qrSession.verificationUrl}
@@ -1892,7 +1980,9 @@ export function ConnectAppsModal({
                   onClick={() => setManualOpen((v) => !v)}
                   style={{ fontSize: 12, color: "var(--gb-text-3)", padding: "2px 0" }}
                 >
-                  {manualOpen ? "▾ 收起高级选项" : "▸ 高级选项：手动填写飞书自建应用凭据（无需扫码时使用）"}
+                  {manualOpen
+                    ? "▾ 收起高级选项"
+                    : "▸ 高级选项：手动填写飞书自建应用凭据（无需扫码时使用）"}
                 </button>
                 {manualOpen && (
                   <div
@@ -1919,12 +2009,16 @@ export function ConnectAppsModal({
                         value={feishuDomain}
                         onChange={(e) =>
                           setFeishuDomain(
-                            e.target.value as "https://open.feishu.cn" | "https://open.larksuite.com",
+                            e.target.value as
+                              | "https://open.feishu.cn"
+                              | "https://open.larksuite.com",
                           )
                         }
                       >
                         <option value="https://open.feishu.cn">飞书国内版 (open.feishu.cn)</option>
-                        <option value="https://open.larksuite.com">Lark 国际版 (open.larksuite.com)</option>
+                        <option value="https://open.larksuite.com">
+                          Lark 国际版 (open.larksuite.com)
+                        </option>
                       </select>
                     </div>
                     <input
@@ -1938,7 +2032,9 @@ export function ConnectAppsModal({
                       <button
                         type="button"
                         className="gb-pill-btn gb-pill-btn-dark"
-                        disabled={feishuSubmitting || !feishuAppId.trim() || !feishuAppSecret.trim()}
+                        disabled={
+                          feishuSubmitting || !feishuAppId.trim() || !feishuAppSecret.trim()
+                        }
                         onClick={() => void registerFeishuInBrain("direct")}
                       >
                         使用手动凭据连接
@@ -1976,9 +2072,19 @@ export function ConnectAppsModal({
               </button>
             </div>
 
-            <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 15 }}>
+            <div
+              className="gb-modal-body"
+              style={{ display: "flex", flexDirection: "column", gap: 15 }}
+            >
               {/* Title + Refresh */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span
                     className="gb-app-icon"
@@ -2129,7 +2235,9 @@ export function ConnectAppsModal({
               >
                 {nbMode === "oauth" ? (
                   notebookLoading && !notebookStatus ? (
-                    <div style={{ textAlign: "center", padding: "14px 0", color: "var(--gb-text-2)" }}>
+                    <div
+                      style={{ textAlign: "center", padding: "14px 0", color: "var(--gb-text-2)" }}
+                    >
                       正在检测本机 Google NotebookLM 授权状态…
                     </div>
                   ) : nbOAuthSession?.status === "pending" ? (
@@ -2146,7 +2254,14 @@ export function ConnectAppsModal({
                       <div style={{ fontSize: 14, fontWeight: 600 }}>
                         请在弹出的浏览器标签页完成 Google 账号授权
                       </div>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 8,
+                          flexWrap: "wrap",
+                          justifyContent: "center",
+                        }}
+                      >
                         {nbOAuthSession.authUrl && (
                           <a
                             href={nbOAuthSession.authUrl}
@@ -2183,7 +2298,9 @@ export function ConnectAppsModal({
                         <div style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
                           {[
                             notebookStatus.hasRefreshToken ? "支持自动续期 ✓" : "短期授权",
-                            notebookStatus.projectId ? `项目 ${notebookStatus.projectId}` : "默认个人配额",
+                            notebookStatus.projectId
+                              ? `项目 ${notebookStatus.projectId}`
+                              : "默认个人配额",
                             "凭证已 AES-256-GCM 本地加密保存",
                           ].join(" · ")}
                         </div>
@@ -2297,7 +2414,15 @@ export function ConnectAppsModal({
                         placeholder="Google Cloud Project ID（可选，用于 x-goog-user-project 配额头）"
                       />
 
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 8,
+                          flexWrap: "wrap",
+                        }}
+                      >
                         <a
                           href="https://console.cloud.google.com/apis/credentials"
                           target="_blank"
@@ -2336,7 +2461,8 @@ export function ConnectAppsModal({
                       <code style={{ fontFamily: "ui-monospace, monospace", fontSize: 11.5 }}>
                         https://notebook.googleapis.com/mcp
                       </code>{" "}
-                      作为原生 HTTP MCP 接入，并由 meowDot 内核自动发起标准 MCP OAuth 授权流程（无需手动填写密钥）。
+                      作为原生 HTTP MCP 接入，并由 meowDot 内核自动发起标准 MCP OAuth
+                      授权流程（无需手动填写密钥）。
                     </div>
                     <input
                       className="gb-field"
@@ -2366,8 +2492,8 @@ export function ConnectAppsModal({
                       <code style={{ fontFamily: "ui-monospace, monospace", fontSize: 11.5 }}>
                         gcloud auth application-default print-access-token
                       </code>{" "}
-                      生成的 OAuth 2.0 Access Token（有效期 1 小时）。Token
-                      会自动转存入 meowDot 加密密钥库，绝不以明文落盘。
+                      生成的 OAuth 2.0 Access Token（有效期 1 小时）。Token 会自动转存入 meowDot
+                      加密密钥库，绝不以明文落盘。
                     </div>
 
                     <div style={{ display: "flex", gap: 8 }}>
@@ -2399,7 +2525,15 @@ export function ConnectAppsModal({
                       placeholder="Google Cloud Project ID（可选，用于 x-goog-user-project 配额头）"
                     />
 
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 8,
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <span style={{ fontSize: 11.5, color: "var(--gb-text-3)" }}>
                         {notebookStatus?.gcloud.available
                           ? "已检测到本机 gcloud CLI ✓"
@@ -2449,7 +2583,15 @@ export function ConnectAppsModal({
                 </div>
               )}
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, color: "var(--gb-text-3)" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  fontSize: 12,
+                  color: "var(--gb-text-3)",
+                }}
+              >
                 <span>需要可访问 googleapis.com 的网络环境 · 支持个人 Google 账号</span>
                 <a
                   href={GOOGLE_NOTEBOOK_DOCS_URL}
@@ -2559,7 +2701,9 @@ export function ConnectAppsModal({
 
               {/* Section 1: 已安装 */}
               <div style={{ marginBottom: 24 }}>
-                <div style={{ fontSize: 12, color: "var(--gb-text-2)", marginBottom: 10 }}>已安装</div>
+                <div style={{ fontSize: 12, color: "var(--gb-text-2)", marginBottom: 10 }}>
+                  已安装
+                </div>
                 {available.length === 0 ? (
                   <div
                     style={{
@@ -2592,14 +2736,19 @@ export function ConnectAppsModal({
                         .join(" · ");
                       return (
                         <div key={p.installationId} className="gb-app-row">
-                          <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                          <div
+                            style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}
+                          >
                             <span
                               className="gb-app-icon"
                               style={
                                 isFeishu
                                   ? { background: "#EEF4FF", borderColor: "rgba(51,112,255,0.2)" }
                                   : isNotebook
-                                    ? { background: "#E8F0FE", borderColor: "rgba(26,115,232,0.22)" }
+                                    ? {
+                                        background: "#E8F0FE",
+                                        borderColor: "rgba(26,115,232,0.22)",
+                                      }
                                     : { background: tint.bg, color: tint.fg }
                               }
                             >
@@ -2633,7 +2782,9 @@ export function ConnectAppsModal({
                                     }
                                   : undefined
                               }
-                              onClick={() => void togglePlugin(p.installationId, p.revision, !p.enabled)}
+                              onClick={() =>
+                                void togglePlugin(p.installationId, p.revision, !p.enabled)
+                              }
                             >
                               {p.enabled ? "已连接" : "连接"}
                             </button>
@@ -2662,7 +2813,9 @@ export function ConnectAppsModal({
 
               {/* Section 2: 私有技能 */}
               <div>
-                <div style={{ fontSize: 12, color: "var(--gb-text-2)", marginBottom: 10 }}>私有技能</div>
+                <div style={{ fontSize: 12, color: "var(--gb-text-2)", marginBottom: 10 }}>
+                  私有技能
+                </div>
                 {skills.length === 0 ? (
                   <div
                     style={{
@@ -2682,7 +2835,9 @@ export function ConnectAppsModal({
                       const tint = appTint(sk.name);
                       return (
                         <div key={sk.skillId} className="gb-app-row">
-                          <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                          <div
+                            style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}
+                          >
                             <span
                               className="gb-app-icon"
                               style={{ background: tint.bg, color: tint.fg }}

@@ -8,7 +8,8 @@ import type {
   Provider,
   Routine,
 } from "@pibot/protocol";
-import { useEffect, useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GrokPeer } from "../rpc-client.tsx";
 import { BlobAvatar, GROK_BLOB_PRESETS, resolveBlobSpec } from "./BlobAvatar.tsx";
 import { ClockIcon, CloseIcon, ShieldIcon } from "./GrokIcons.tsx";
@@ -61,6 +62,13 @@ function detectLocalTimezone(): string {
   }
 }
 
+// Only a click landing directly on the backdrop (not on modal content bubbling
+// up) closes the modal. This replaces the inner container's stopPropagation
+// click handler, so the modal body is no longer a clickable static element.
+function handleBackdropClick(e: ReactMouseEvent<HTMLButtonElement>, onClose: () => void): void {
+  if (e.target === e.currentTarget) onClose();
+}
+
 /* ==========================================================================
    1. Settings Modal (Dual-Model Collaboration, Providers & API Keys, Custom OpenAI)
    ========================================================================== */
@@ -83,6 +91,12 @@ export function GrokSettingsModal({
   const [providers, setProviders] = useState<Provider[]>([]);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [selectedProvider, setSelectedProvider] = useState<string>("deepseek");
+  // Latest selected provider for `load`, so the load-on-open effect does not
+  // re-run (and refetch + clear notices) every time the user picks a provider.
+  const selectedProviderRef = useRef(selectedProvider);
+  useEffect(() => {
+    selectedProviderRef.current = selectedProvider;
+  }, [selectedProvider]);
   const [apiKey, setApiKey] = useState("");
   const [defaultModelKey, setDefaultModelKey] = useState("");
   const [auxiliaryModelKey, setAuxiliaryModelKey] = useState("");
@@ -97,7 +111,7 @@ export function GrokSettingsModal({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!peer) return;
     const [provList, modelList, settings] = await Promise.all([
       peer.call("providers.list", undefined).catch(() => []),
@@ -107,17 +121,20 @@ export function GrokSettingsModal({
     setProviders(provList);
     setModels(modelList);
     setDefaultModelKey(
-      settings?.defaultModel ? `${settings.defaultModel.provider}::${settings.defaultModel.id}` : "",
+      settings?.defaultModel
+        ? `${settings.defaultModel.provider}::${settings.defaultModel.id}`
+        : "",
     );
     setAuxiliaryModelKey(
       settings?.auxiliaryModel
         ? `${settings.auxiliaryModel.provider}::${settings.auxiliaryModel.id}`
         : "",
     );
-    if (provList.length > 0 && !provList.some((p) => p.id === selectedProvider)) {
-      setSelectedProvider(provList[0]!.id);
+    const firstProvider = provList[0];
+    if (firstProvider && !provList.some((p) => p.id === selectedProviderRef.current)) {
+      setSelectedProvider(firstProvider.id);
     }
-  };
+  }, [peer]);
 
   useEffect(() => {
     if (open) {
@@ -125,7 +142,7 @@ export function GrokSettingsModal({
       setError("");
       void load();
     }
-  }, [open, peer]);
+  }, [open, load]);
 
   if (!open) return null;
 
@@ -156,7 +173,12 @@ export function GrokSettingsModal({
     setError("");
     setNotice("");
     try {
-      const id = `custom-${customName.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24) || "llm"}`;
+      const id = `custom-${
+        customName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .slice(0, 24) || "llm"
+      }`;
       await peer.call("customProviders.upsert", {
         id,
         name: customName.trim() || "Custom LLM",
@@ -190,7 +212,11 @@ export function GrokSettingsModal({
       setCustomApiKey("");
       await load();
       onChanged();
-      setNotice(role === "default" ? "自定义模型已保存并设为主力工具模型" : "自定义模型已保存并设为辅助/创作模型");
+      setNotice(
+        role === "default"
+          ? "自定义模型已保存并设为主力工具模型"
+          : "自定义模型已保存并设为辅助/创作模型",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "保存自定义提供商失败");
     } finally {
@@ -241,8 +267,14 @@ export function GrokSettingsModal({
   const isMuseDefault = defaultModelKey.startsWith("custom-muse::");
 
   return (
-    <div className="gb-modal-backdrop" onClick={onClose}>
-      <div className="gb-modal gb-modal-sm" onClick={(e) => e.stopPropagation()}>
+    <button
+      type="button"
+      className="gb-modal-backdrop"
+      style={{ cursor: "default" }}
+      aria-label="关闭设置弹窗"
+      onClick={(e) => handleBackdropClick(e, onClose)}
+    >
+      <div className="gb-modal gb-modal-sm">
         <div className="gb-modal-header">
           <h2 className="gb-modal-title">设置</h2>
           <button type="button" className="gb-icon-circle" onClick={onClose}>
@@ -250,7 +282,10 @@ export function GrokSettingsModal({
           </button>
         </div>
 
-        <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div
+          className="gb-modal-body"
+          style={{ display: "flex", flexDirection: "column", gap: 16 }}
+        >
           <div style={{ display: "flex", gap: 6 }}>
             {(
               [
@@ -273,8 +308,14 @@ export function GrokSettingsModal({
           {tab === "models" && (
             <>
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>选择内置厂商并配置 Key</label>
+                <label
+                  htmlFor="settings-provider"
+                  style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}
+                >
+                  选择内置厂商并配置 Key
+                </label>
                 <select
+                  id="settings-provider"
                   className="gb-field"
                   value={selectedProvider}
                   onChange={(e) => setSelectedProvider(e.target.value)}
@@ -288,9 +329,15 @@ export function GrokSettingsModal({
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>API Key</label>
+                <label
+                  htmlFor="settings-api-key"
+                  style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}
+                >
+                  API Key
+                </label>
                 <div style={{ display: "flex", gap: 8 }}>
                   <input
+                    id="settings-api-key"
                     type="password"
                     className="gb-field"
                     value={apiKey}
@@ -312,10 +359,14 @@ export function GrokSettingsModal({
               {models.length > 0 && (
                 <>
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>
+                    <label
+                      htmlFor="settings-default-model"
+                      style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}
+                    >
                       主力工具编排模型（定时任务与多工具调用，当前可用 {models.length} 个）
                     </label>
                     <select
+                      id="settings-default-model"
                       className="gb-field"
                       value={defaultModelKey}
                       onChange={(e) => void selectDefaultModel(e.target.value)}
@@ -338,16 +389,22 @@ export function GrokSettingsModal({
                           padding: "7px 10px",
                         }}
                       >
-                        当前主力为 Muse 桥接模式，飞书收发已打通。如需任意 MCP 与定时任务全工具自由编排，建议在上方或「自定义 OpenAI 兼容」接入原生支持 tools 的主力模型，并把 Muse 留作辅助模型或单个 Bot 的专属模型。
+                        当前主力为 Muse 桥接模式，飞书收发已打通。如需任意 MCP
+                        与定时任务全工具自由编排，建议在上方或「自定义 OpenAI 兼容」接入原生支持
+                        tools 的主力模型，并把 Muse 留作辅助模型或单个 Bot 的专属模型。
                       </div>
                     )}
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                    <label style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}>
+                    <label
+                      htmlFor="settings-aux-model"
+                      style={{ fontSize: 12.5, color: "var(--gb-text-2)" }}
+                    >
                       辅助 / 轻量任务模型（摘要、记忆提取与低成本任务）
                     </label>
                     <select
+                      id="settings-aux-model"
                       className="gb-field"
                       value={auxiliaryModelKey}
                       onChange={(e) => void selectAuxiliaryModel(e.target.value)}
@@ -368,9 +425,16 @@ export function GrokSettingsModal({
           {tab === "custom" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}>
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: "var(--gb-text-2)",
+                    display: "block",
+                    marginBottom: 6,
+                  }}
+                >
                   一键填入常用厂商预设
-                </label>
+                </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {CUSTOM_VENDOR_PRESETS.map((preset) => (
                     <button
@@ -390,16 +454,28 @@ export function GrokSettingsModal({
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>提供商名称</label>
+                <label
+                  htmlFor="custom-provider-name"
+                  style={{ fontSize: 12, color: "var(--gb-text-2)" }}
+                >
+                  提供商名称
+                </label>
                 <input
+                  id="custom-provider-name"
                   className="gb-field"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>Base URL</label>
+                <label
+                  htmlFor="custom-base-url"
+                  style={{ fontSize: 12, color: "var(--gb-text-2)" }}
+                >
+                  Base URL
+                </label>
                 <input
+                  id="custom-base-url"
                   className="gb-field"
                   value={customBaseUrl}
                   onChange={(e) => setCustomBaseUrl(e.target.value)}
@@ -407,8 +483,14 @@ export function GrokSettingsModal({
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>Model ID</label>
+                <label
+                  htmlFor="custom-model-id"
+                  style={{ fontSize: 12, color: "var(--gb-text-2)" }}
+                >
+                  Model ID
+                </label>
                 <input
+                  id="custom-model-id"
                   className="gb-field"
                   value={customModelId}
                   onChange={(e) => setCustomModelId(e.target.value)}
@@ -416,8 +498,11 @@ export function GrokSettingsModal({
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>API Key</label>
+                <label htmlFor="custom-api-key" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  API Key
+                </label>
                 <input
+                  id="custom-api-key"
                   type="password"
                   className="gb-field"
                   value={customApiKey}
@@ -454,7 +539,11 @@ export function GrokSettingsModal({
                   切换 meowDot 纯白浅色 / 曜石深色模式
                 </div>
               </div>
-              <button type="button" className="gb-pill-btn gb-pill-btn-dark" onClick={onToggleTheme}>
+              <button
+                type="button"
+                className="gb-pill-btn gb-pill-btn-dark"
+                onClick={onToggleTheme}
+              >
                 当前：{theme === "light" ? "浅色" : "深色"}（点击切换）
               </button>
             </div>
@@ -464,7 +553,7 @@ export function GrokSettingsModal({
           {error && <div style={{ fontSize: 12.5, color: "var(--gb-danger)" }}>{error}</div>}
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -516,7 +605,8 @@ export function NewBotGroupModal({
     setError("");
     setMemberIds(bots.slice(0, 3).map((b) => b.id));
     const defaultBot = bots.find((b) => b.isMain) ?? bots[0];
-    if (defaultBot) setRoutineBotId((prev) => (prev && bots.some((b) => b.id === prev) ? prev : defaultBot.id));
+    if (defaultBot)
+      setRoutineBotId((prev) => (prev && bots.some((b) => b.id === prev) ? prev : defaultBot.id));
     if (peer) {
       void peer
         .call("builtin.catalog", undefined)
@@ -532,7 +622,8 @@ export function NewBotGroupModal({
     setBusy(true);
     setError("");
     try {
-      const preset = GROK_BLOB_PRESETS[presetIdx]!;
+      const preset = GROK_BLOB_PRESETS[presetIdx];
+      if (!preset) return;
       const created = await peer.call("bots.create", {
         name: name.trim(),
         description: desc.trim() || `${name.trim()} 专属助手`,
@@ -611,15 +702,24 @@ export function NewBotGroupModal({
   };
 
   return (
-    <div className="gb-modal-backdrop" onClick={onClose}>
-      <div className="gb-modal gb-modal-sm" onClick={(e) => e.stopPropagation()}>
+    <button
+      type="button"
+      className="gb-modal-backdrop"
+      style={{ cursor: "default" }}
+      aria-label="关闭新建弹窗"
+      onClick={(e) => handleBackdropClick(e, onClose)}
+    >
+      <div className="gb-modal gb-modal-sm">
         <div className="gb-modal-header">
           <h2 className="gb-modal-title">新建</h2>
           <button type="button" className="gb-icon-circle" onClick={onClose}>
             <CloseIcon size={16} />
           </button>
         </div>
-        <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div
+          className="gb-modal-body"
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {(
               [
@@ -643,9 +743,16 @@ export function NewBotGroupModal({
           {tab === "bot" && (
             <>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 8 }}>
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: "var(--gb-text-2)",
+                    display: "block",
+                    marginBottom: 8,
+                  }}
+                >
                   选择 3D 全息吉祥物造型（悬停预览表情）
-                </label>
+                </div>
                 <div
                   style={{
                     display: "grid",
@@ -674,7 +781,13 @@ export function NewBotGroupModal({
                       }}
                       title={p.label}
                     >
-                      <BlobAvatar id={p.id} shapeOverride={p.shape} size={44} interactive showAura={presetIdx === idx} />
+                      <BlobAvatar
+                        id={p.id}
+                        shapeOverride={p.shape}
+                        size={44}
+                        interactive
+                        showAura={presetIdx === idx}
+                      />
                       <span
                         style={{
                           fontSize: 11,
@@ -689,8 +802,11 @@ export function NewBotGroupModal({
                 </div>
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>Bot 名称</label>
+                <label htmlFor="newbot-name" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  Bot 名称
+                </label>
                 <input
+                  id="newbot-name"
                   className="gb-field"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -698,8 +814,11 @@ export function NewBotGroupModal({
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>职责与人设描述</label>
+                <label htmlFor="newbot-desc" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  职责与人设描述
+                </label>
                 <textarea
+                  id="newbot-desc"
                   rows={3}
                   className="gb-field"
                   value={desc}
@@ -723,8 +842,11 @@ export function NewBotGroupModal({
           {tab === "routine" && (
             <>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>定时任务名称</label>
+                <label htmlFor="routine-name" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  定时任务名称
+                </label>
                 <input
+                  id="routine-name"
                   className="gb-field"
                   maxLength={40}
                   value={routineName}
@@ -733,8 +855,11 @@ export function NewBotGroupModal({
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>执行 Bot</label>
+                <label htmlFor="routine-bot" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  执行 Bot
+                </label>
                 <select
+                  id="routine-bot"
                   className="gb-field"
                   value={routineBotId}
                   onChange={(e) => setRoutineBotId(e.target.value)}
@@ -747,7 +872,15 @@ export function NewBotGroupModal({
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}>
+                <label
+                  htmlFor="routine-cron"
+                  style={{
+                    fontSize: 12,
+                    color: "var(--gb-text-2)",
+                    display: "block",
+                    marginBottom: 6,
+                  }}
+                >
                   触发频率（5 段 Cron · 时区 {detectLocalTimezone()}）
                 </label>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
@@ -764,6 +897,7 @@ export function NewBotGroupModal({
                   ))}
                 </div>
                 <input
+                  id="routine-cron"
                   className="gb-field"
                   value={routineCron}
                   onChange={(e) => setRoutineCron(e.target.value)}
@@ -772,8 +906,14 @@ export function NewBotGroupModal({
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>执行指令</label>
+                <label
+                  htmlFor="routine-instructions"
+                  style={{ fontSize: 12, color: "var(--gb-text-2)" }}
+                >
+                  执行指令
+                </label>
                 <textarea
+                  id="routine-instructions"
                   rows={4}
                   className="gb-field"
                   value={routineInstructions}
@@ -785,7 +925,9 @@ export function NewBotGroupModal({
                 <button
                   type="button"
                   className="gb-pill-btn gb-pill-btn-dark"
-                  disabled={busy || !routineName.trim() || !routineInstructions.trim() || !routineBotId}
+                  disabled={
+                    busy || !routineName.trim() || !routineInstructions.trim() || !routineBotId
+                  }
                   onClick={() => void createRoutine()}
                 >
                   {busy ? "创建中…" : "创建并启用"}
@@ -797,7 +939,11 @@ export function NewBotGroupModal({
           {tab === "templates" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {(catalog?.roles ?? []).slice(0, 12).map((role) => (
-                <div key={role.id} className="gb-app-row" style={{ background: "var(--gb-subtle)" }}>
+                <div
+                  key={role.id}
+                  className="gb-app-row"
+                  style={{ background: "var(--gb-subtle)" }}
+                >
                   <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                     <BlobAvatar
                       id={role.id}
@@ -843,8 +989,11 @@ export function NewBotGroupModal({
           {tab === "group" && (
             <>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>协作群名称</label>
+                <label htmlFor="group-name" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+                  协作群名称
+                </label>
                 <input
+                  id="group-name"
                   className="gb-field"
                   value={groupName}
                   onChange={(e) => setGroupName(e.target.value)}
@@ -852,9 +1001,16 @@ export function NewBotGroupModal({
                 />
               </div>
               <div>
-                <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}>
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: "var(--gb-text-2)",
+                    display: "block",
+                    marginBottom: 6,
+                  }}
+                >
                   选择入群成员（已选 {memberIds.length}）
-                </label>
+                </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {bots.map((b) => {
                     const checked = memberIds.includes(b.id);
@@ -902,7 +1058,7 @@ export function NewBotGroupModal({
           {error && <div style={{ fontSize: 12.5, color: "var(--gb-danger)" }}>{error}</div>}
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -957,15 +1113,24 @@ export function GrokOpsModal({
   if (!open) return null;
 
   return (
-    <div className="gb-modal-backdrop" onClick={onClose}>
-      <div className="gb-modal" onClick={(e) => e.stopPropagation()}>
+    <button
+      type="button"
+      className="gb-modal-backdrop"
+      style={{ cursor: "default" }}
+      aria-label="关闭工作台中心弹窗"
+      onClick={(e) => handleBackdropClick(e, onClose)}
+    >
+      <div className="gb-modal">
         <div className="gb-modal-header">
           <h2 className="gb-modal-title">工作台中心</h2>
           <button type="button" className="gb-icon-circle" onClick={onClose}>
             <CloseIcon size={16} />
           </button>
         </div>
-        <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div
+          className="gb-modal-body"
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             {(
               [
@@ -1087,14 +1252,28 @@ export function GrokOpsModal({
                     gap: 8,
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 8,
+                    }}
+                  >
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{r.name}</div>
                     <span className="gb-badge">{r.enabled ? "已开启" : "已暂停"}</span>
                   </div>
                   <div style={{ fontSize: 12.5, color: "var(--gb-text-2)", lineHeight: 1.5 }}>
                     {r.instructions}
                   </div>
-                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      gap: 6,
+                      flexWrap: "wrap",
+                    }}
+                  >
                     <button
                       type="button"
                       className="gb-pill-btn"
@@ -1142,7 +1321,11 @@ export function GrokOpsModal({
               </div>
             ) : (
               audit.map((entry) => (
-                <div key={entry.id} className="gb-app-row" style={{ background: "var(--gb-subtle)" }}>
+                <div
+                  key={entry.id}
+                  className="gb-app-row"
+                  style={{ background: "var(--gb-subtle)" }}
+                >
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 500 }}>{entry.summary}</div>
                     <div style={{ fontSize: 11.5, color: "var(--gb-text-2)" }}>
@@ -1154,7 +1337,7 @@ export function GrokOpsModal({
             ))}
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -1185,16 +1368,29 @@ export function BotDetailsDrawer({
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [saving, setSaving] = useState(false);
 
+  // Form fields mirror the selected bot, read as primitives (not the `bot`
+  // object) so the effect only re-runs when a displayed value actually
+  // changes, and never resets the form just because the parent passed a new
+  // `bot` object identity.
+  const botId = bot?.id;
+  const botName = bot?.name;
+  const botDescription = bot?.description;
+  const botModelKey =
+    bot?.modelProvider && bot?.modelId ? `${bot.modelProvider}::${bot.modelId}` : "";
+  const botAvatarShape = bot?.avatarShape;
+  const botAvatarColor = bot?.avatarColor;
+  const botIsMain = bot?.isMain;
+
   useEffect(() => {
-    if (bot) {
-      setName(bot.name);
-      setDescription(bot.description || "");
-      setModelKey(bot.modelProvider && bot.modelId ? `${bot.modelProvider}::${bot.modelId}` : "");
+    if (botId) {
+      setName(botName ?? "");
+      setDescription(botDescription || "");
+      setModelKey(botModelKey);
       const current = resolveBlobSpec({
-        id: bot.id,
-        avatarShape: bot.avatarShape,
-        avatarColor: bot.avatarColor,
-        isMain: bot.isMain,
+        id: botId,
+        avatarShape: botAvatarShape,
+        avatarColor: botAvatarColor,
+        isMain: botIsMain,
       });
       const idx = GROK_BLOB_PRESETS.findIndex((p) => p.shape === current.shape);
       setShapeIdx(idx >= 0 ? idx : 0);
@@ -1205,11 +1401,22 @@ export function BotDetailsDrawer({
         .then(setModels)
         .catch(() => setModels([]));
     }
-  }, [bot?.id, open, peer]);
+  }, [
+    botAvatarColor,
+    botAvatarShape,
+    botDescription,
+    botId,
+    botIsMain,
+    botModelKey,
+    botName,
+    open,
+    peer,
+  ]);
 
   if (!open || !bot) return null;
 
-  const selectedPreset = GROK_BLOB_PRESETS[shapeIdx] ?? GROK_BLOB_PRESETS[0]!;
+  const selectedPreset = GROK_BLOB_PRESETS[shapeIdx] ?? GROK_BLOB_PRESETS[0];
+  if (!selectedPreset) return null;
 
   const handleSave = async () => {
     if (!peer || !name.trim()) return;
@@ -1235,18 +1442,23 @@ export function BotDetailsDrawer({
 
   return (
     <>
-      <div
+      <button
+        type="button"
+        aria-label="关闭"
         onClick={onClose}
-        style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.18)", zIndex: 65 }}
+        style={{
+          position: "fixed",
+          inset: 0,
+          background: "rgba(0,0,0,0.18)",
+          zIndex: 65,
+          cursor: "default",
+          padding: 0,
+        }}
       />
       <aside className="gb-drawer">
         <div className="gb-modal-header" style={{ borderBottom: "1px solid var(--gb-border)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <BlobAvatar
-              id={bot.id}
-              shapeOverride={selectedPreset.shape}
-              size={30}
-            />
+            <BlobAvatar id={bot.id} shapeOverride={selectedPreset.shape} size={30} />
             <span style={{ fontWeight: 600 }}>{bot.name}</span>
           </div>
           <button type="button" className="gb-icon-circle" onClick={onClose}>
@@ -1254,7 +1466,10 @@ export function BotDetailsDrawer({
           </button>
         </div>
 
-        <div className="gb-modal-body" style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 16 }}>
+        <div
+          className="gb-modal-body"
+          style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 16 }}
+        >
           <div
             style={{
               display: "flex",
@@ -1277,10 +1492,14 @@ export function BotDetailsDrawer({
           </div>
 
           <div>
-            <label style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}>
+            <div
+              style={{ fontSize: 12, color: "var(--gb-text-2)", display: "block", marginBottom: 6 }}
+            >
               切换吉祥物形状
-            </label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}>
+            </div>
+            <div
+              style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 6 }}
+            >
               {GROK_BLOB_PRESETS.map((p, idx) => (
                 <button
                   key={p.id}
@@ -1295,9 +1514,7 @@ export function BotDetailsDrawer({
                     borderRadius: 12,
                     background: shapeIdx === idx ? "var(--gb-active)" : "var(--gb-subtle)",
                     border:
-                      shapeIdx === idx
-                        ? "1.5px solid var(--gb-text)"
-                        : "1.5px solid transparent",
+                      shapeIdx === idx ? "1.5px solid var(--gb-text)" : "1.5px solid transparent",
                   }}
                   title={p.label}
                 >
@@ -1311,12 +1528,22 @@ export function BotDetailsDrawer({
           </div>
 
           <div>
-            <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>Bot 名称</label>
-            <input className="gb-field" value={name} onChange={(e) => setName(e.target.value)} />
+            <label htmlFor="drawer-bot-name" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+              Bot 名称
+            </label>
+            <input
+              id="drawer-bot-name"
+              className="gb-field"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </div>
           <div>
-            <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>简介 / 人设</label>
+            <label htmlFor="drawer-bot-desc" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+              简介 / 人设
+            </label>
             <textarea
+              id="drawer-bot-desc"
               rows={3}
               className="gb-field"
               value={description}
@@ -1326,10 +1553,11 @@ export function BotDetailsDrawer({
 
           {models.length > 0 && (
             <div>
-              <label style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
+              <label htmlFor="drawer-bot-model" style={{ fontSize: 12, color: "var(--gb-text-2)" }}>
                 当前 Bot 专属模型（支持单 Bot 混搭双模型）
               </label>
               <select
+                id="drawer-bot-model"
                 className="gb-field"
                 value={modelKey}
                 onChange={(e) => setModelKey(e.target.value)}
@@ -1344,11 +1572,7 @@ export function BotDetailsDrawer({
             </div>
           )}
 
-          <button
-            type="button"
-            className="gb-pill-btn"
-            onClick={() => onSetHero(bot.id)}
-          >
+          <button type="button" className="gb-pill-btn" onClick={() => onSetHero(bot.id)}>
             {isHero ? "取消侧栏顶部置顶" : "置顶到侧栏顶部大图标区"}
           </button>
 

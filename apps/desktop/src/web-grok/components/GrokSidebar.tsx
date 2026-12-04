@@ -1,5 +1,5 @@
 import type { Bot, Group, Routine, SidebarEntry, SidebarGroup } from "@pibot/protocol";
-import { type MouseEvent, useMemo, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { BlobAvatar } from "./BlobAvatar.tsx";
 import {
   BellIcon,
@@ -151,6 +151,13 @@ export function GrokSidebar({
 }: GrokSidebarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // Focus the search field when it appears (replaces the autoFocus prop,
+  // which focuses on mount even when the field is not yet shown).
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
   const [accountOpen, setAccountOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [menuState, setMenuState] = useState<{
@@ -214,11 +221,7 @@ export function GrokSidebar({
 
     for (const r of routines) {
       const key = `routine:${r.id}`;
-      if (
-        q &&
-        !r.name.toLowerCase().includes(q) &&
-        !r.instructions.toLowerCase().includes(q)
-      ) {
+      if (q && !r.name.toLowerCase().includes(q) && !r.instructions.toLowerCase().includes(q)) {
         continue;
       }
       const hostBot = botById.get(r.botId);
@@ -283,14 +286,26 @@ export function GrokSidebar({
       ungroupedItems: ungrouped,
       routineItems: nonPinnedRoutines,
     };
-  }, [bots, groups, routines, sidebarGroups, entryByKey, previews, unreadKeys, pinnedKeys, hiddenKeys, q]);
+  }, [
+    bots,
+    groups,
+    routines,
+    sidebarGroups,
+    entryByKey,
+    previews,
+    unreadKeys,
+    pinnedKeys,
+    hiddenKeys,
+    q,
+  ]);
 
   const openItemMenu = (item: SidebarItem, e: MouseEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
     const menuWidth = 212;
-    const menuHeight = item.kind === "routine" ? 236 : Math.min(430, 320 + sidebarGroups.length * 32);
+    const menuHeight =
+      item.kind === "routine" ? 236 : Math.min(430, 320 + sidebarGroups.length * 32);
     const x = Math.min(window.innerWidth - menuWidth - 10, Math.max(10, rect.right - 16));
     const y = Math.min(window.innerHeight - menuHeight - 10, Math.max(10, rect.top + 6));
     setMenuState({ item, x, y });
@@ -313,17 +328,13 @@ export function GrokSidebar({
     const active = isSelectedItem(item);
     const isMenuTarget = menuState?.item.key === item.key;
     return (
-      <div
-        key={item.key}
-        className="gb-row-wrap"
-        data-menu-open={isMenuTarget}
-        onContextMenu={(e) => openItemMenu(item, e)}
-      >
+      <div key={item.key} className="gb-row-wrap" data-menu-open={isMenuTarget}>
         <button
           type="button"
           className="gb-row"
           data-active={active}
           onClick={() => selectItem(item)}
+          onContextMenu={(e) => openItemMenu(item, e)}
         >
           <div style={{ position: "relative", flexShrink: 0 }}>
             {item.kind === "group" ? (
@@ -357,6 +368,7 @@ export function GrokSidebar({
           type="button"
           className="gb-row-more"
           onClick={(e) => openItemMenu(item, e)}
+          onContextMenu={(e) => openItemMenu(item, e)}
           title="更多操作"
         >
           <MoreHorizontalIcon size={16} />
@@ -368,13 +380,18 @@ export function GrokSidebar({
   return (
     <>
       {openMobile && (
-        <div
+        <button
+          type="button"
+          aria-label="关闭侧边栏"
           onClick={onCloseMobile}
           style={{
             position: "fixed",
             inset: 0,
             background: "rgba(0,0,0,0.3)",
             zIndex: 45,
+            border: "none",
+            padding: 0,
+            margin: 0,
           }}
         />
       )}
@@ -406,7 +423,7 @@ export function GrokSidebar({
         {searchOpen && (
           <div className="gb-search-wrap">
             <input
-              autoFocus
+              ref={searchInputRef}
               className="gb-search-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -422,21 +439,23 @@ export function GrokSidebar({
               const active = isSelectedItem(item);
               const isMenuTarget = menuState?.item.key === item.key;
               return (
-                <div
-                  key={item.key}
-                  className="gb-pin-tile-wrap"
-                  data-menu-open={isMenuTarget}
-                  onContextMenu={(e) => openItemMenu(item, e)}
-                >
+                <div key={item.key} className="gb-pin-tile-wrap" data-menu-open={isMenuTarget}>
                   <button
                     type="button"
                     className="gb-pin-tile"
                     data-active={active}
                     onClick={() => selectItem(item)}
+                    onContextMenu={(e) => openItemMenu(item, e)}
                   >
                     <div style={{ position: "relative" }}>
                       {item.kind === "group" ? (
-                        <BlobAvatar id={item.avatarId} shapeOverride="ringo" size={62} interactive showAura />
+                        <BlobAvatar
+                          id={item.avatarId}
+                          shapeOverride="ringo"
+                          size={62}
+                          interactive
+                          showAura
+                        />
                       ) : (
                         <BlobAvatar
                           id={item.avatarId}
@@ -449,10 +468,7 @@ export function GrokSidebar({
                         />
                       )}
                       {item.kind === "routine" && (
-                        <span
-                          className="gb-routine-badge"
-                          data-paused={item.enabled === false}
-                        >
+                        <span className="gb-routine-badge" data-paused={item.enabled === false}>
                           <ClockIcon size={11} />
                         </span>
                       )}
@@ -464,6 +480,7 @@ export function GrokSidebar({
                     type="button"
                     className="gb-pin-more"
                     onClick={(e) => openItemMenu(item, e)}
+                    onContextMenu={(e) => openItemMenu(item, e)}
                     title="更多操作"
                   >
                     <MoreHorizontalIcon size={14} />
@@ -534,20 +551,23 @@ export function GrokSidebar({
             </div>
           )}
 
-          {ungroupedItems.length === 0 && groupedSections.length === 0 && pinnedItems.length <= 1 && !q && (
-            <button
-              type="button"
-              className="gb-row"
-              style={{ opacity: 0.72 }}
-              onClick={() => onOpenNewModal("templates")}
-            >
-              <BlobAvatar id="add-new" shapeOverride="nova" size={48} />
-              <div className="gb-row-body">
-                <div className="gb-row-title">添加更多专属 Bot</div>
-                <div className="gb-row-sub">从内置角色模板或自定义创建…</div>
-              </div>
-            </button>
-          )}
+          {ungroupedItems.length === 0 &&
+            groupedSections.length === 0 &&
+            pinnedItems.length <= 1 &&
+            !q && (
+              <button
+                type="button"
+                className="gb-row"
+                style={{ opacity: 0.72 }}
+                onClick={() => onOpenNewModal("templates")}
+              >
+                <BlobAvatar id="add-new" shapeOverride="nova" size={48} />
+                <div className="gb-row-body">
+                  <div className="gb-row-title">添加更多专属 Bot</div>
+                  <div className="gb-row-sub">从内置角色模板或自定义创建…</div>
+                </div>
+              </button>
+            )}
 
           {hiddenKeys.size > 0 && !q && (
             <button
@@ -570,13 +590,23 @@ export function GrokSidebar({
         {/* Floating Row Action Popover */}
         {menuState && (
           <>
-            <div
+            <button
+              type="button"
+              aria-label="关闭菜单"
               onClick={() => setMenuState(null)}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setMenuState(null);
               }}
-              style={{ position: "fixed", inset: 0, zIndex: 115 }}
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 115,
+                background: "transparent",
+                border: "none",
+                padding: 0,
+                margin: 0,
+              }}
             />
             <div
               className="gb-context-menu"
@@ -634,7 +664,11 @@ export function GrokSidebar({
                     className="gb-popover-item"
                     onClick={() => {
                       const targetPath = `/routine/${encodeURIComponent(menuState.item.id)}`;
-                      window.open(`${window.location.origin}${targetPath}`, "_blank", "noopener,noreferrer");
+                      window.open(
+                        `${window.location.origin}${targetPath}`,
+                        "_blank",
+                        "noopener,noreferrer",
+                      );
                       setMenuState(null);
                     }}
                   >
@@ -685,7 +719,11 @@ export function GrokSidebar({
                         menuState.item.kind === "dm"
                           ? `/bot/${encodeURIComponent(menuState.item.id)}`
                           : `/group/${encodeURIComponent(menuState.item.id)}`;
-                      window.open(`${window.location.origin}${targetPath}`, "_blank", "noopener,noreferrer");
+                      window.open(
+                        `${window.location.origin}${targetPath}`,
+                        "_blank",
+                        "noopener,noreferrer",
+                      );
                       setMenuState(null);
                     }}
                   >
@@ -712,7 +750,13 @@ export function GrokSidebar({
                       >
                         <span className="gb-popover-left">
                           <FolderIcon size={15} />
-                          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <span
+                            style={{
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
                             移至「{g.name}」
                           </span>
                         </span>
@@ -804,7 +848,9 @@ export function GrokSidebar({
                     type="button"
                     className="gb-popover-item gb-context-danger"
                     disabled={Boolean(menuState.item.isMain)}
-                    style={menuState.item.isMain ? { opacity: 0.4, cursor: "not-allowed" } : undefined}
+                    style={
+                      menuState.item.isMain ? { opacity: 0.4, cursor: "not-allowed" } : undefined
+                    }
                     title={menuState.item.isMain ? "主 Bot 不可删除" : "删除该对话"}
                     onClick={() => {
                       if (menuState.item.isMain) return;
@@ -829,11 +875,7 @@ export function GrokSidebar({
 
         {/* Sticky Footer: Left Account Menu Trigger + Right Connect Apps Grid-Plus */}
         <div className="gb-sidebar-footer">
-          <button
-            type="button"
-            className="gb-user-btn"
-            onClick={() => setAccountOpen((v) => !v)}
-          >
+          <button type="button" className="gb-user-btn" onClick={() => setAccountOpen((v) => !v)}>
             <span className="gb-user-avatar">M</span>
             <span className="gb-user-name">Local Workspace</span>
           </button>
@@ -853,15 +895,22 @@ export function GrokSidebar({
           {/* Bottom-Left Account Popover */}
           {accountOpen && (
             <>
-              <div
+              <button
+                type="button"
+                aria-label="关闭账号菜单"
                 onClick={() => setAccountOpen(false)}
-                style={{ position: "fixed", inset: 0, zIndex: 55 }}
+                style={{
+                  position: "fixed",
+                  inset: 0,
+                  zIndex: 55,
+                  background: "transparent",
+                  border: "none",
+                  padding: 0,
+                  margin: 0,
+                }}
               />
               <div className="gb-popover">
-                <div
-                  className="gb-popover-item"
-                  style={{ cursor: "default", opacity: 0.85 }}
-                >
+                <div className="gb-popover-item" style={{ cursor: "default", opacity: 0.85 }}>
                   <span className="gb-popover-left">
                     <SparkleIcon size={15} />
                     <span>{connectionStatus === "ready" ? "meowDot Brain" : "连接中…"}</span>

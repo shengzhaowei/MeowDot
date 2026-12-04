@@ -128,7 +128,8 @@ export const settingsPagesEn = {
   "startup.loginStart.off": "Don't start",
   "startup.loginStart.window": "Open window",
   "startup.loginStart.background": "Background only",
-  "startup.loginStart.offNote": "meowDot doesn't start at sign-in; routines wait until you open it.",
+  "startup.loginStart.offNote":
+    "meowDot doesn't start at sign-in; routines wait until you open it.",
   "startup.loginStart.windowNote": "Opens the meowDot window after you sign in.",
   "startup.loginStart.backgroundNote":
     "Background only: routines run as usual and no window opens.",
