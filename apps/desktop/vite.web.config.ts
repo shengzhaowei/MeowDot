@@ -87,6 +87,29 @@ export default defineConfig({
       input: {
         index: join(webRoot, "index.html"),
       },
+      output: {
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/.test(id)) {
+            return "vendor-react";
+          }
+          return undefined;
+        },
+      },
+      treeshake: {
+        moduleSideEffects(id) {
+          // Pure contract/schema/i18n/client-core barrels have no DOM or global side effects;
+          // letting Rollup drop unreferenced exports strips ~1.5 MB of unused Zod schemas & i18n tables.
+          if (
+            /[\\/]packages[\\/](?:protocol|protocol-base|i18n|client-core|[^\\/]+-contract)[\\/]/.test(
+              id,
+            ) ||
+            /[\\/]zod[\\/]/.test(id)
+          ) {
+            return false;
+          }
+          return true;
+        },
+      },
     },
   },
 });

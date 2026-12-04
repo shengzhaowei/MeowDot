@@ -12,6 +12,7 @@ import type {
 import {
   type ClipboardEvent,
   type KeyboardEvent,
+  memo,
   type ReactNode,
   useEffect,
   useMemo,
@@ -808,6 +809,134 @@ function GroupChatRunner({
   );
 }
 
+const CONNECT_ACTION_RE =
+  /连接应用|尚未完成.*授权|未获取到.*open_id|missing_scope|未看到已启用的飞书/;
+
+const ChatMessageRow = memo(
+  function ChatMessageRow({
+    peer,
+    msg,
+    showTime,
+    isGroup,
+    speakerName,
+    speakerBot,
+    title,
+    onOpenConnectApps,
+  }: {
+    peer: GrokPeer;
+    msg: Message;
+    showTime: boolean;
+    isGroup: boolean;
+    speakerName?: string;
+    speakerBot?: Bot;
+    title: string;
+    onOpenConnectApps(): void;
+  }) {
+    const toolRecords = Array.isArray(msg.tools) ? msg.tools : [];
+    const safeContent = typeof msg.content === "string" ? msg.content : "";
+    const bubbles = msg.role === "assistant" ? splitGrokBubbles(safeContent) : [];
+    const needsConnectAction = msg.role === "assistant" && CONNECT_ACTION_RE.test(safeContent);
+
+    return (
+      <div>
+        {showTime && <div className="gb-time-sep">{formatTimeSeparator(msg.createdAt)}</div>}
+
+        {msg.role === "user" ? (
+          <div
+            className="gb-msg-user-wrap"
+            style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}
+          >
+            {safeContent && <div className="gb-msg-user">{safeContent}</div>}
+            <MessageAttachmentsStrip
+              peer={peer}
+              messageId={msg.id}
+              attachments={msg.attachments}
+            />
+          </div>
+        ) : msg.role === "error" ? (
+          <div className="gb-msg-bot-wrap">
+            <div
+              className="gb-msg-bot"
+              style={{ color: "var(--gb-danger)", border: "1px solid rgba(220,38,38,0.2)" }}
+            >
+              {safeContent || `出错了：${msg.errorCode || "unknown"}`}
+            </div>
+          </div>
+        ) : (
+          <div className="gb-msg-bot-wrap">
+            {isGroup && msg.botId && (
+              <div className="gb-msg-bot-speaker">{speakerName || "Bot"}</div>
+            )}
+
+            {toolRecords.length > 0 && <ToolStepsTimeline records={toolRecords} />}
+
+            {bubbles.map((chunk, bIdx) => (
+              <div key={bIdx} className="gb-msg-bot">
+                <GrokMarkdown content={chunk} />
+              </div>
+            ))}
+
+            <MessageAttachmentsStrip
+              peer={peer}
+              messageId={msg.id}
+              attachments={msg.attachments}
+            />
+
+            {needsConnectAction && (
+              <button
+                type="button"
+                className="gb-pill-btn"
+                style={{ alignSelf: "flex-start", fontSize: 12 }}
+                onClick={onOpenConnectApps}
+              >
+                打开连接应用完成授权 ↗
+              </button>
+            )}
+
+            {msg.status === "streaming" && bubbles.length === 0 && (
+              <div
+                className="gb-msg-bot"
+                style={{
+                  color: "var(--gb-text-2)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <BlobAvatar
+                  id={speakerBot?.id || msg.botId || title}
+                  avatarShape={speakerBot?.avatarShape}
+                  avatarColor={speakerBot?.avatarColor}
+                  isMain={speakerBot?.isMain}
+                  shapeOverride={!speakerBot && isGroup ? "ringo" : undefined}
+                  size={24}
+                  mood="thinking"
+                  interactive={false}
+                  showAura
+                />
+                <span>正在思考…</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  },
+  (prev, next) =>
+    prev.msg.id === next.msg.id &&
+    prev.msg.content === next.msg.content &&
+    prev.msg.status === next.msg.status &&
+    prev.msg.errorCode === next.msg.errorCode &&
+    prev.msg.tools?.length === next.msg.tools?.length &&
+    prev.msg.attachments?.length === next.msg.attachments?.length &&
+    prev.showTime === next.showTime &&
+    prev.isGroup === next.isGroup &&
+    prev.speakerName === next.speakerName &&
+    prev.speakerBot?.id === next.speakerBot?.id &&
+    prev.speakerBot?.avatarShape === next.speakerBot?.avatarShape &&
+    prev.speakerBot?.avatarColor === next.speakerBot?.avatarColor,
+);
+
 function GrokChatCanvas({
   peer,
   title,
@@ -886,11 +1015,11 @@ function GrokChatCanvas({
   const botNameById = useMemo(() => new Map(bots.map((b) => [b.id, b.name])), [bots]);
 
   useEffect(() => {
-    // Runs when a new message/approval arrives or run state changes, so the
-    // lengths and running flag are real inputs: with nothing to show yet
-    // there is nothing to scroll to.
     if (messages.length === 0 && approvals.length === 0 && !running) return;
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const raf = requestAnimationFrame(() => {
+      bottomRef.current?.scrollIntoView({ behavior: running ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(raf);
   }, [messages.length, approvals.length, running]);
 
   const handleFiles = async (files: FileList | File[]) => {
@@ -1156,112 +1285,21 @@ function GrokChatCanvas({
               const showTime =
                 !prev ||
                 Math.abs(Date.parse(msg.createdAt) - Date.parse(prev.createdAt)) > 10 * 60_000;
-              const toolRecords = Array.isArray(msg.tools) ? msg.tools : [];
-              const safeContent = typeof msg.content === "string" ? msg.content : "";
-              const bubbles = msg.role === "assistant" ? splitGrokBubbles(safeContent) : [];
-              const needsConnectAction =
-                msg.role === "assistant" &&
-                /连接应用|尚未完成.*授权|未获取到.*open_id|missing_scope|未看到已启用的飞书/.test(
-                  safeContent,
-                );
-
+              const speakerBot =
+                (msg.botId ? botById.get(msg.botId) : undefined) ??
+                (!isGroup ? bots[0] : undefined);
               return (
-                <div key={msg.id}>
-                  {showTime && (
-                    <div className="gb-time-sep">{formatTimeSeparator(msg.createdAt)}</div>
-                  )}
-
-                  {msg.role === "user" ? (
-                    <div
-                      className="gb-msg-user-wrap"
-                      style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}
-                    >
-                      {safeContent && <div className="gb-msg-user">{safeContent}</div>}
-                      <MessageAttachmentsStrip
-                        peer={peer}
-                        messageId={msg.id}
-                        attachments={msg.attachments}
-                      />
-                    </div>
-                  ) : msg.role === "error" ? (
-                    <div className="gb-msg-bot-wrap">
-                      <div
-                        className="gb-msg-bot"
-                        style={{
-                          color: "var(--gb-danger)",
-                          border: "1px solid rgba(220,38,38,0.2)",
-                        }}
-                      >
-                        {safeContent || `出错了：${msg.errorCode || "unknown"}`}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="gb-msg-bot-wrap">
-                      {isGroup && msg.botId && (
-                        <div className="gb-msg-bot-speaker">
-                          {botNameById.get(msg.botId) || "Bot"}
-                        </div>
-                      )}
-
-                      {toolRecords.length > 0 && <ToolStepsTimeline records={toolRecords} />}
-
-                      {bubbles.map((chunk) => (
-                        <div key={chunk} className="gb-msg-bot">
-                          <GrokMarkdown content={chunk} />
-                        </div>
-                      ))}
-
-                      <MessageAttachmentsStrip
-                        peer={peer}
-                        messageId={msg.id}
-                        attachments={msg.attachments}
-                      />
-
-                      {needsConnectAction && (
-                        <button
-                          type="button"
-                          className="gb-pill-btn"
-                          style={{ alignSelf: "flex-start", fontSize: 12 }}
-                          onClick={onOpenConnectApps}
-                        >
-                          打开连接应用完成授权 ↗
-                        </button>
-                      )}
-
-                      {msg.status === "streaming" &&
-                        bubbles.length === 0 &&
-                        (() => {
-                          const speakerBot =
-                            (msg.botId ? botById.get(msg.botId) : undefined) ??
-                            (!isGroup ? bots[0] : undefined);
-                          return (
-                            <div
-                              className="gb-msg-bot"
-                              style={{
-                                color: "var(--gb-text-2)",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 8,
-                              }}
-                            >
-                              <BlobAvatar
-                                id={speakerBot?.id || msg.botId || title}
-                                avatarShape={speakerBot?.avatarShape}
-                                avatarColor={speakerBot?.avatarColor}
-                                isMain={speakerBot?.isMain}
-                                shapeOverride={!speakerBot && isGroup ? "ringo" : undefined}
-                                size={24}
-                                mood="thinking"
-                                interactive={false}
-                                showAura
-                              />
-                              <span>正在思考…</span>
-                            </div>
-                          );
-                        })()}
-                    </div>
-                  )}
-                </div>
+                <ChatMessageRow
+                  key={msg.id}
+                  peer={peer}
+                  msg={msg}
+                  showTime={showTime}
+                  isGroup={isGroup}
+                  speakerName={msg.botId ? botNameById.get(msg.botId) : undefined}
+                  speakerBot={speakerBot}
+                  title={title}
+                  onOpenConnectApps={onOpenConnectApps}
+                />
               );
             })
           )}

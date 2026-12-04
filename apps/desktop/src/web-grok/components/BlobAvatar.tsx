@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, memo, useEffect, useId, useRef, useState } from "react";
 
 /**
  * 3D Layered Kawaii Holo Mascot system inspired by dsh-visualizer's `sparkle` rig.
@@ -525,7 +525,7 @@ function HoloSvgBody({ variant }: { variant: "prism-heart" | "aurora-cloud" }) {
   );
 }
 
-export function BlobAvatar({
+export const BlobAvatar = memo(function BlobAvatar({
   id,
   avatarShape,
   avatarColor,
@@ -754,4 +754,4 @@ export function BlobAvatar({
       </span>
     </span>
   );
-}
+});

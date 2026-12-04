@@ -1,11 +1,24 @@
 import type { Approval, Bot, Group, Routine, SidebarEntry, SidebarGroup } from "@pibot/protocol";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BotAdvancedDrawer } from "./components/BotAdvancedDrawer.tsx";
-import { ConnectAppsModal } from "./components/ConnectAppsModal.tsx";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GrokChatStage } from "./components/GrokChatStage.tsx";
-import { GrokOpsModal, GrokSettingsModal, NewBotGroupModal } from "./components/GrokModals.tsx";
 import { GrokSidebar, type SelectedConversation } from "./components/GrokSidebar.tsx";
 import { GrokRpcProvider, useGrokRpc } from "./rpc-client.tsx";
+
+const BotAdvancedDrawer = lazy(() =>
+  import("./components/BotAdvancedDrawer.tsx").then((m) => ({ default: m.BotAdvancedDrawer })),
+);
+const ConnectAppsModal = lazy(() =>
+  import("./components/ConnectAppsModal.tsx").then((m) => ({ default: m.ConnectAppsModal })),
+);
+const GrokSettingsModal = lazy(() =>
+  import("./components/GrokModals.tsx").then((m) => ({ default: m.GrokSettingsModal })),
+);
+const NewBotGroupModal = lazy(() =>
+  import("./components/GrokModals.tsx").then((m) => ({ default: m.NewBotGroupModal })),
+);
+const GrokOpsModal = lazy(() =>
+  import("./components/GrokModals.tsx").then((m) => ({ default: m.GrokOpsModal })),
+);
 
 function readInitialTheme(): "light" | "dark" {
   try {
@@ -165,6 +178,18 @@ function WorkspaceShell() {
     }
   }, [peer]);
 
+  const refreshBots = useCallback(async () => {
+    if (!peer) return;
+    const botList = await peer.call("bots.list", { limit: 200 }).catch(() => null);
+    if (botList) setBots(botList.filter((b) => !b.archivedAt));
+  }, [peer]);
+
+  const refreshGroups = useCallback(async () => {
+    if (!peer) return;
+    const groupList = await peer.call("groups.list", { limit: 100 }).catch(() => null);
+    if (groupList) setGroups(groupList.filter((g) => !g.archivedAt));
+  }, [peer]);
+
   const refreshRoutines = useCallback(async () => {
     if (!peer) return;
     const list = await peer.call("routines.list", { limit: 100 }).catch(() => null);
@@ -261,8 +286,8 @@ function WorkspaceShell() {
     void loadWorkspace();
 
     const offs = [
-      peer.on("bots.changed", () => void loadWorkspace()),
-      peer.on("groups.changed", () => void loadWorkspace()),
+      peer.on("bots.changed", () => void refreshBots()),
+      peer.on("groups.changed", () => void refreshGroups()),
       peer.on("sidebar.changed", () => void refreshSidebar()),
       peer.on("routines.changed", () => void refreshRoutines()),
       peer.on("routine.run", () => void refreshRoutines()),
@@ -304,7 +329,7 @@ function WorkspaceShell() {
     return () => {
       for (const off of offs) off();
     };
-  }, [peer, loadWorkspace, refreshSidebar, refreshRoutines]);
+  }, [peer, loadWorkspace, refreshBots, refreshGroups, refreshSidebar, refreshRoutines]);
 
   const handleSelect = useCallback(
     (target: SelectedConversation) => {
@@ -663,77 +688,97 @@ function WorkspaceShell() {
         onPreviewUpdate={handlePreviewUpdate}
       />
 
-      <ConnectAppsModal
-        open={connectAppsOpen}
-        peer={peer}
-        onClose={() => setConnectAppsOpen(false)}
-        onOpenBotTemplates={() => setNewModal({ open: true, tab: "templates" })}
-      />
+      {connectAppsOpen && (
+        <Suspense fallback={null}>
+          <ConnectAppsModal
+            open={connectAppsOpen}
+            peer={peer}
+            onClose={() => setConnectAppsOpen(false)}
+            onOpenBotTemplates={() => setNewModal({ open: true, tab: "templates" })}
+          />
+        </Suspense>
+      )}
 
-      <GrokSettingsModal
-        open={settingsOpen}
-        peer={peer}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
-        onClose={() => setSettingsOpen(false)}
-        onChanged={() => void loadWorkspace()}
-      />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <GrokSettingsModal
+            open={settingsOpen}
+            peer={peer}
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+            onClose={() => setSettingsOpen(false)}
+            onChanged={() => void loadWorkspace()}
+          />
+        </Suspense>
+      )}
 
-      <NewBotGroupModal
-        open={newModal.open}
-        initialTab={newModal.tab}
-        peer={peer}
-        bots={bots}
-        onClose={() => setNewModal((m) => ({ ...m, open: false }))}
-        onCreatedBot={(bot) => {
-          void loadWorkspace();
-          handleSelect({ kind: "dm", botId: bot.id });
-        }}
-        onCreatedGroup={(group) => {
-          void loadWorkspace();
-          handleSelect({ kind: "group", groupId: group.id });
-        }}
-        onCreatedRoutine={(routine) => {
-          void loadWorkspace();
-          handleSelect({ kind: "routine", routineId: routine.id });
-        }}
-      />
+      {newModal.open && (
+        <Suspense fallback={null}>
+          <NewBotGroupModal
+            open={newModal.open}
+            initialTab={newModal.tab}
+            peer={peer}
+            bots={bots}
+            onClose={() => setNewModal((m) => ({ ...m, open: false }))}
+            onCreatedBot={(bot) => {
+              void loadWorkspace();
+              handleSelect({ kind: "dm", botId: bot.id });
+            }}
+            onCreatedGroup={(group) => {
+              void loadWorkspace();
+              handleSelect({ kind: "group", groupId: group.id });
+            }}
+            onCreatedRoutine={(routine) => {
+              void loadWorkspace();
+              handleSelect({ kind: "routine", routineId: routine.id });
+            }}
+          />
+        </Suspense>
+      )}
 
-      <GrokOpsModal
-        open={opsModal.open}
-        initialTab={opsModal.tab}
-        peer={peer}
-        approvals={approvals}
-        routines={routines}
-        onResolveApproval={handleResolveApproval}
-        onRunRoutine={handleRunRoutine}
-        onToggleRoutine={handleToggleRoutine}
-        onDeleteRoutine={handleDeleteRoutine}
-        onOpenRoutine={(routineId) => {
-          setOpsModal((m) => ({ ...m, open: false }));
-          handleSelect({ kind: "routine", routineId });
-        }}
-        onNewRoutine={() => {
-          setOpsModal((m) => ({ ...m, open: false }));
-          setNewModal({ open: true, tab: "routine" });
-        }}
-        onClose={() => setOpsModal((m) => ({ ...m, open: false }))}
-      />
+      {opsModal.open && (
+        <Suspense fallback={null}>
+          <GrokOpsModal
+            open={opsModal.open}
+            initialTab={opsModal.tab}
+            peer={peer}
+            approvals={approvals}
+            routines={routines}
+            onResolveApproval={handleResolveApproval}
+            onRunRoutine={handleRunRoutine}
+            onToggleRoutine={handleToggleRoutine}
+            onDeleteRoutine={handleDeleteRoutine}
+            onOpenRoutine={(routineId) => {
+              setOpsModal((m) => ({ ...m, open: false }));
+              handleSelect({ kind: "routine", routineId });
+            }}
+            onNewRoutine={() => {
+              setOpsModal((m) => ({ ...m, open: false }));
+              setNewModal({ open: true, tab: "routine" });
+            }}
+            onClose={() => setOpsModal((m) => ({ ...m, open: false }))}
+          />
+        </Suspense>
+      )}
 
-      <BotAdvancedDrawer
-        open={detailsOpen}
-        bot={selectedBot}
-        activeTopicId={activeTopicId}
-        isHero={isSelectedBotPinned}
-        peer={peer}
-        onClose={() => setDetailsOpen(false)}
-        onSetHero={(botId) => handleTogglePin(`dm:${botId}`)}
-        onSelectTopic={(topicId) => {
-          setDraftId(undefined);
-          setActiveTopicId(topicId);
-        }}
-        onUpdated={() => void loadWorkspace()}
-      />
+      {detailsOpen && (
+        <Suspense fallback={null}>
+          <BotAdvancedDrawer
+            open={detailsOpen}
+            bot={selectedBot}
+            activeTopicId={activeTopicId}
+            isHero={isSelectedBotPinned}
+            peer={peer}
+            onClose={() => setDetailsOpen(false)}
+            onSetHero={(botId) => handleTogglePin(`dm:${botId}`)}
+            onSelectTopic={(topicId) => {
+              setDraftId(undefined);
+              setActiveTopicId(topicId);
+            }}
+            onUpdated={() => void loadWorkspace()}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

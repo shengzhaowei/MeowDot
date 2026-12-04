@@ -1,6 +1,7 @@
 /**
- * Lossless JSON codec for PiBot JSON-RPC messages over WebSocket.
- * Preserves Uint8Array / ArrayBuffer payloads (images, PDFs, binary blobs) across JSON frames.
+ * Lossless JSON codec for meowDot JSON-RPC messages over WebSocket.
+ * Preserves Uint8Array / ArrayBuffer payloads across JSON frames without
+ * deep-cloning ordinary JSON payloads (99.9% of traffic).
  */
 const U8_TAG = "__pibot_u8__";
 
@@ -27,49 +28,40 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-function encodeValue(value: unknown): unknown {
-  if (value instanceof Uint8Array) {
-    return { [U8_TAG]: bytesToBase64(value) };
+function wireReplacer(this: Record<string, unknown>, key: string, value: unknown): unknown {
+  const raw = key === "" ? value : this[key];
+  if (raw instanceof Uint8Array) {
+    return { [U8_TAG]: bytesToBase64(raw) };
   }
-  if (value instanceof ArrayBuffer) {
-    return { [U8_TAG]: bytesToBase64(new Uint8Array(value)) };
-  }
-  if (Array.isArray(value)) {
-    return value.map(encodeValue);
-  }
-  if (value && typeof value === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) {
-      if (v !== undefined) out[k] = encodeValue(v);
-    }
-    return out;
+  if (raw instanceof ArrayBuffer) {
+    return { [U8_TAG]: bytesToBase64(new Uint8Array(raw)) };
   }
   return value;
 }
 
-function decodeValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(decodeValue);
-  }
-  if (value && typeof value === "object") {
+function wireReviver(_key: string, value: unknown): unknown {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
     const obj = value as Record<string, unknown>;
-    const keys = Object.keys(obj);
-    if (keys.length === 1 && keys[0] === U8_TAG && typeof obj[U8_TAG] === "string") {
+    if (U8_TAG in obj && typeof obj[U8_TAG] === "string" && Object.keys(obj).length === 1) {
       return base64ToBytes(obj[U8_TAG]);
     }
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(obj)) {
-      out[k] = decodeValue(v);
-    }
-    return out;
   }
   return value;
 }
 
 export function encodeWire(value: unknown): string {
-  return JSON.stringify(encodeValue(value));
+  if (value instanceof Uint8Array) {
+    return JSON.stringify({ [U8_TAG]: bytesToBase64(value) });
+  }
+  if (value instanceof ArrayBuffer) {
+    return JSON.stringify({ [U8_TAG]: bytesToBase64(new Uint8Array(value)) });
+  }
+  return JSON.stringify(value, wireReplacer);
 }
 
 export function decodeWire(raw: string): unknown {
-  return decodeValue(JSON.parse(raw));
+  if (!raw.includes(U8_TAG)) {
+    return JSON.parse(raw);
+  }
+  return JSON.parse(raw, wireReviver);
 }

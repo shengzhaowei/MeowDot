@@ -1,5 +1,5 @@
 import { type Attachment, type PreviewFile, previewKind } from "@pibot/protocol";
-import { type ReactNode, useEffect, useState } from "react";
+import { memo, type ReactNode, useEffect, useState } from "react";
 import type { GrokPeer } from "../rpc-client.tsx";
 import { GlobeIcon } from "./GrokIcons.tsx";
 
@@ -271,7 +271,15 @@ function renderInlineRichText(text: string): ReactNode[] {
   return nodes;
 }
 
-export function GrokMarkdown({ content }: { content: string }) {
+const MARKDOWN_RENDER_CACHE_MAX = 256;
+const markdownRenderCache = new Map<string, ReactNode[]>();
+
+export const GrokMarkdown = memo(function GrokMarkdown({ content }: { content: string }) {
+  const cached = markdownRenderCache.get(content);
+  if (cached) {
+    return <>{cached}</>;
+  }
+
   const blocks: ReactNode[] = [];
   const lines = content.replace(/\r\n/g, "\n").split("\n");
   let i = 0;
@@ -346,8 +354,17 @@ export function GrokMarkdown({ content }: { content: string }) {
       </p>,
     );
   }
+
+  // Only cache reasonably sized settled blocks to avoid thrashing on tiny streaming fragments
+  if (content.length >= 24 && content.length <= 32_000) {
+    markdownRenderCache.set(content, blocks);
+    if (markdownRenderCache.size > MARKDOWN_RENDER_CACHE_MAX) {
+      const oldest = markdownRenderCache.keys().next().value;
+      if (oldest !== undefined) markdownRenderCache.delete(oldest);
+    }
+  }
   return <>{blocks}</>;
-}
+});
 
 function ImageAttachmentTile({ peer, attachment }: { peer: GrokPeer; attachment: Attachment }) {
   const [src, setSrc] = useState<string>("");
