@@ -2,7 +2,7 @@
 name: plugin-building
 description: "Build and locally test a Pi Bot connection plugin with the bundled SDK."
 metadata:
-  pibot-version: "6"
+  pibot-version: "7"
   pibot-name: "Build a plugin"
 ---
 

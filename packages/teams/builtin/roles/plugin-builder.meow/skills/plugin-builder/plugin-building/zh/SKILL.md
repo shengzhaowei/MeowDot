@@ -2,7 +2,7 @@
 name: plugin-building
 description: "使用随技能附带的 SDK 构建并自测 Pi Bot 连接插件。"
 metadata:
-  pibot-version: "6"
+  pibot-version: "7"
   pibot-name: "构建插件"
 ---
 

@@ -37,7 +37,7 @@
       ],
       "role": {
         "id": "plugin-builder",
-        "version": 8,
+        "version": 9,
         "name": {
           "zh": "小匠",
           "en": "Plugin Builder"
