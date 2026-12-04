@@ -3,9 +3,17 @@ import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 import { startBrain } from "@pibot/brain-app";
 import type { Port } from "@pibot/protocol";
 import { WebSocket, WebSocketServer } from "ws";
+import {
+  type DouyinCloudEnvName,
+  getDouyinCloudCliStatus,
+  loginDouyinCloud,
+  logoutDouyinCloud,
+  switchDouyinCloudEnv,
+} from "./douyin-cloud-cli.ts";
 import {
   getLarkCliStatus,
   getLarkSession,
@@ -330,6 +338,97 @@ class WebBrainPortMux {
   }
 }
 
+interface CachedAsset {
+  mtimeMs: number;
+  size: number;
+  etag: string;
+  mime: string;
+  raw: Buffer;
+  gzip?: Buffer;
+  br?: Buffer;
+}
+
+const COMPRESSIBLE_EXTS = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".map"]);
+const STATIC_CACHE_MAX_ENTRIES = 64;
+const STATIC_CACHE_MAX_FILE_BYTES = 12 * 1024 * 1024;
+const staticAssetCache = new Map<string, CachedAsset>();
+
+function getCachedAsset(filePath: string): CachedAsset | null {
+  const st = statSync(filePath);
+  if (st.isDirectory()) return null;
+  const cached = staticAssetCache.get(filePath);
+  if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) {
+    // Refresh LRU order
+    staticAssetCache.delete(filePath);
+    staticAssetCache.set(filePath, cached);
+    return cached;
+  }
+
+  const ext = extname(filePath).toLowerCase();
+  const mime = MIME_TYPES[ext] || "application/octet-stream";
+  const raw = readFileSync(filePath);
+  const etag = `"${st.size.toString(16)}-${Math.trunc(st.mtimeMs).toString(16)}"`;
+  const entry: CachedAsset = { mtimeMs: st.mtimeMs, size: st.size, etag, mime, raw };
+
+  if (COMPRESSIBLE_EXTS.has(ext) && raw.length >= 1024) {
+    entry.gzip = gzipSync(raw, { level: 6 });
+    entry.br = brotliCompressSync(raw, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 },
+    });
+  }
+
+  if (raw.length <= STATIC_CACHE_MAX_FILE_BYTES) {
+    staticAssetCache.set(filePath, entry);
+    if (staticAssetCache.size > STATIC_CACHE_MAX_ENTRIES) {
+      const oldest = staticAssetCache.keys().next().value;
+      if (oldest) staticAssetCache.delete(oldest);
+    }
+  }
+  return entry;
+}
+
+function sendCachedAsset(
+  req: IncomingMessage,
+  res: ServerResponse,
+  asset: CachedAsset,
+  opts: { cacheControl: string; contentDisposition?: string },
+): void {
+  const ifNoneMatch = req.headers["if-none-match"];
+  if (ifNoneMatch && ifNoneMatch.includes(asset.etag)) {
+    res.writeHead(304, {
+      ETag: asset.etag,
+      "Cache-Control": opts.cacheControl,
+      Vary: "Accept-Encoding",
+    });
+    res.end();
+    return;
+  }
+
+  const acceptEncoding = String(req.headers["accept-encoding"] || "");
+  let body = asset.raw;
+  let encoding: "br" | "gzip" | null = null;
+  if (asset.br && acceptEncoding.includes("br")) {
+    body = asset.br;
+    encoding = "br";
+  } else if (asset.gzip && acceptEncoding.includes("gzip")) {
+    body = asset.gzip;
+    encoding = "gzip";
+  }
+
+  const headers: Record<string, string | number> = {
+    "Content-Type": asset.mime,
+    "Content-Length": body.length,
+    ETag: asset.etag,
+    "Cache-Control": opts.cacheControl,
+    Vary: "Accept-Encoding",
+  };
+  if (encoding) headers["Content-Encoding"] = encoding;
+  if (opts.contentDisposition) headers["Content-Disposition"] = opts.contentDisposition;
+
+  res.writeHead(200, headers);
+  res.end(body);
+}
+
 function serveStaticFile(clientDir: string, req: IncomingMessage, res: ServerResponse): void {
   const urlPath = (req.url || "/").split("?")[0] || "/";
   const decoded = decodeURIComponent(urlPath).replace(/^\/+/, "");
@@ -341,6 +440,7 @@ function serveStaticFile(clientDir: string, req: IncomingMessage, res: ServerRes
   }
 
   let target = safePath;
+  let isFallbackHtml = false;
   if (!existsSync(target) || statSync(target).isDirectory()) {
     // Only fall back to index.html for navigation routes (not missing assets)
     if (extname(decoded)) {
@@ -349,6 +449,7 @@ function serveStaticFile(clientDir: string, req: IncomingMessage, res: ServerRes
       return;
     }
     target = join(clientDir, "index.html");
+    isFallbackHtml = true;
   }
 
   if (!existsSync(target)) {
@@ -357,10 +458,16 @@ function serveStaticFile(clientDir: string, req: IncomingMessage, res: ServerRes
     return;
   }
 
-  const mime = MIME_TYPES[extname(target).toLowerCase()] || "application/octet-stream";
-  const body = readFileSync(target);
-  res.writeHead(200, { "Content-Type": mime });
-  res.end(body);
+  const asset = getCachedAsset(target);
+  if (!asset) {
+    res.writeHead(404);
+    res.end("Not Found");
+    return;
+  }
+  const isImmutableHashed = !isFallbackHtml && decoded.startsWith("assets/");
+  sendCachedAsset(req, res, asset, {
+    cacheControl: isImmutableHashed ? "public, max-age=31536000, immutable" : "no-cache",
+  });
 }
 
 async function main() {
@@ -472,6 +579,10 @@ async function main() {
     ? join(__dirname, "muse-media-mcp.js")
     : resolve(outRoot, "web-server/muse-media-mcp.js");
 
+  const douyinCloudScriptPath = existsSync(join(__dirname, "douyin-cloud-mcp.js"))
+    ? join(__dirname, "douyin-cloud-mcp.js")
+    : resolve(outRoot, "web-server/douyin-cloud-mcp.js");
+
   const readJsonBody = (req: IncomingMessage): Promise<Record<string, unknown>> =>
     new Promise((resolveBody, rejectBody) => {
       const chunks: Buffer[] = [];
@@ -538,16 +649,18 @@ async function main() {
         res.end("Media not found");
         return;
       }
-      const mime = MIME_TYPES[extname(filePath).toLowerCase()] || "application/octet-stream";
+      const asset = getCachedAsset(filePath);
+      if (!asset) {
+        res.writeHead(404);
+        res.end("Media not found");
+        return;
+      }
       const parsedUrl = new URL(req.url || "/", `http://localhost:${port}`);
       const download = parsedUrl.searchParams.get("download") === "1";
-      const body = readFileSync(filePath);
-      res.writeHead(200, {
-        "Content-Type": mime,
-        "Cache-Control": "public, max-age=86400",
-        ...(download ? { "Content-Disposition": `attachment; filename="${filename}"` } : {}),
+      sendCachedAsset(req, res, asset, {
+        cacheControl: "public, max-age=86400",
+        ...(download ? { contentDisposition: `attachment; filename="${filename}"` } : {}),
       });
-      res.end(body);
       return;
     }
 
@@ -938,6 +1051,143 @@ async function main() {
       clearGoogleNotebookAuth(dataDir);
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+
+    if (pathname === "/api/integrations/douyin-cloud/cli-status" && req.method === "GET") {
+      void (async () => {
+        try {
+          const cli = await getDouyinCloudCliStatus();
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ...cli,
+              nodeExec: process.execPath,
+              scriptPath: douyinCloudScriptPath,
+            }),
+          );
+        } catch (err) {
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: err instanceof Error ? err.message : "检测抖音云 CLI 状态失败",
+            }),
+          );
+        }
+      })();
+      return;
+    }
+
+    if (pathname === "/api/integrations/douyin-cloud/login" && req.method === "POST") {
+      void (async () => {
+        try {
+          const body = await readJsonBody(req);
+          const email = typeof body.email === "string" ? body.email : "";
+          const password = typeof body.password === "string" ? body.password : "";
+          const result = await loginDouyinCloud(email, password);
+          const cli = await getDouyinCloudCliStatus();
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: true,
+              output: result.output,
+              cli: {
+                ...cli,
+                nodeExec: process.execPath,
+                scriptPath: douyinCloudScriptPath,
+              },
+            }),
+          );
+        } catch (err) {
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: err instanceof Error ? err.message : "抖音云 CLI 登录失败",
+            }),
+          );
+        }
+      })();
+      return;
+    }
+
+    if (pathname === "/api/integrations/douyin-cloud/logout" && req.method === "POST") {
+      void (async () => {
+        try {
+          const result = await logoutDouyinCloud();
+          const cli = await getDouyinCloudCliStatus();
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: true,
+              output: result.output,
+              cli: {
+                ...cli,
+                nodeExec: process.execPath,
+                scriptPath: douyinCloudScriptPath,
+              },
+            }),
+          );
+        } catch (err) {
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: err instanceof Error ? err.message : "抖音云 CLI 退出登录失败",
+            }),
+          );
+        }
+      })();
+      return;
+    }
+
+    if (pathname === "/api/integrations/douyin-cloud/env-switch" && req.method === "POST") {
+      void (async () => {
+        try {
+          const body = await readJsonBody(req);
+          const appName =
+            typeof body.appName === "string" ? body.appName.trim() || undefined : undefined;
+          let env: DouyinCloudEnvName | undefined;
+          if (body.env !== undefined && body.env !== null) {
+            const rawEnv = typeof body.env === "string" ? body.env.trim() : null;
+            if (rawEnv === "dev" || rawEnv === "prod" || rawEnv === "boe") {
+              env = rawEnv;
+            } else if (rawEnv !== "") {
+              res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+              res.end(
+                JSON.stringify({
+                  ok: false,
+                  error: "不支持的环境标识，仅支持 dev / prod / boe。",
+                }),
+              );
+              return;
+            }
+          }
+          const result = await switchDouyinCloudEnv({ appName, env });
+          const cli = await getDouyinCloudCliStatus();
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: true,
+              output: result.output,
+              cli: {
+                ...cli,
+                nodeExec: process.execPath,
+                scriptPath: douyinCloudScriptPath,
+              },
+            }),
+          );
+        } catch (err) {
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: err instanceof Error ? err.message : "切换抖音云环境失败",
+            }),
+          );
+        }
+      })();
       return;
     }
 

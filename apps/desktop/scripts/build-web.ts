@@ -74,6 +74,15 @@ async function buildServer() {
     target: "node22",
   });
 
+  await esbuild({
+    entryPoints: [join(desktopRoot, "src/web/douyin-cloud-mcp.ts")],
+    outfile: join(outDir, "douyin-cloud-mcp.js"),
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    target: "node22",
+  });
+
   writeFileSync(join(outDir, "package.json"), '{ "type": "module" }\n');
 
   // Copy migrations (storage resolves ../migrations/ relative to out/web-server/index.js)

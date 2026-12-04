@@ -30,7 +30,7 @@ const PERM_CATEGORIES = [
   { key: "run_command", label: "执行本地命令", hint: "终端 / 脚本执行" },
   { key: "write_file", label: "写入本地文件", hint: "创建、修改或删除文件" },
   { key: "read_file", label: "读取本地文件", hint: "读取目录和文件内容" },
-  { key: "connector", label: "调用连接器工具", hint: "飞书 / NotebookLM 等 MCP" },
+  { key: "connector", label: "调用连接器工具", hint: "飞书 / NotebookLM / 抖音云等 MCP" },
   { key: "send_out", label: "对外发送消息", hint: "发消息、邮件或对外提交" },
   { key: "web", label: "联网检索抓取", hint: "访问网页与外部 API" },
 ] as const;

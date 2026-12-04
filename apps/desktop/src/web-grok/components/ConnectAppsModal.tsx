@@ -2,6 +2,13 @@ import type { BuiltinApp, Connector, PluginInstallation, PluginSummary } from "@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GrokPeer } from "../rpc-client.tsx";
 import {
+  DOUYIN_CLOUD_PLUGIN_ID,
+  DOUYIN_CLOUD_SKILL,
+  type DouyinCloudCliStatusView,
+  DouyinCloudLogo,
+  DouyinCloudPanel,
+} from "./DouyinCloudPanel.tsx";
+import {
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -70,7 +77,15 @@ interface GoogleNotebookOAuthSessionView {
   error?: string;
 }
 
-const CATEGORIES = ["全部", "效率与知识库", "通信协作", "内置应用", "MCP 连接器", "技能"] as const;
+const CATEGORIES = [
+  "全部",
+  "效率与知识库",
+  "通信协作",
+  "开发与云服务",
+  "内置应用",
+  "MCP 连接器",
+  "技能",
+] as const;
 const FEISHU_PLUGIN_ID = "feishu.app";
 const GOOGLE_NOTEBOOK_PLUGIN_ID = "google.notebook";
 const GOOGLE_NOTEBOOK_DOCS_URL =
@@ -206,7 +221,9 @@ export function ConnectAppsModal({
   onClose,
   onOpenBotTemplates,
 }: ConnectAppsModalProps) {
-  const [view, setView] = useState<"apps" | "manage" | "feishu" | "notebook">("apps");
+  const [view, setView] = useState<"apps" | "manage" | "feishu" | "notebook" | "douyin-cloud">(
+    "apps",
+  );
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("全部");
   const [builtinApps, setBuiltinApps] = useState<BuiltinApp[]>([]);
@@ -240,6 +257,12 @@ export function ConnectAppsModal({
   const [nbError, setNbError] = useState("");
   const [nbSuccessMsg, setNbSuccessMsg] = useState("");
   const [nbCopiedUri, setNbCopiedUri] = useState(false);
+
+  const [douyinStatus, setDouyinStatus] = useState<DouyinCloudCliStatusView | null>(null);
+  const [douyinLoading, setDouyinLoading] = useState(false);
+  const [douyinSubmitting, setDouyinSubmitting] = useState(false);
+  const [douyinError, setDouyinError] = useState("");
+  const [douyinSuccessMsg, setDouyinSuccessMsg] = useState("");
 
   // Optional collapsed manual credential fallback (hidden by default!)
   const [manualOpen, setManualOpen] = useState(false);
@@ -331,6 +354,21 @@ export function ConnectAppsModal({
     }
   }, []);
 
+  const loadDouyinCloudStatus = useCallback(async (): Promise<DouyinCloudCliStatusView | null> => {
+    setDouyinLoading(true);
+    try {
+      const res = await fetch("/api/integrations/douyin-cloud/cli-status");
+      if (!res.ok) return null;
+      const data = (await res.json()) as DouyinCloudCliStatusView;
+      setDouyinStatus(data);
+      return data;
+    } catch {
+      return null;
+    } finally {
+      setDouyinLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (open) {
       setView("apps");
@@ -339,6 +377,8 @@ export function ConnectAppsModal({
       setFeishuSuccessMsg("");
       setNbError("");
       setNbSuccessMsg("");
+      setDouyinError("");
+      setDouyinSuccessMsg("");
       setNbOAuthSession(null);
       setQrSession(null);
       setManualOpen(false);
@@ -346,11 +386,12 @@ export function ConnectAppsModal({
       void load();
       void loadFeishuCliStatus();
       void loadNotebookStatus();
+      void loadDouyinCloudStatus();
     } else {
       stopPolling();
     }
     return () => stopPolling();
-  }, [open, stopPolling, load, loadFeishuCliStatus, loadNotebookStatus]);
+  }, [open, stopPolling, load, loadFeishuCliStatus, loadNotebookStatus, loadDouyinCloudStatus]);
 
   const feishuPlugin = useMemo(
     () =>
@@ -392,6 +433,26 @@ export function ConnectAppsModal({
     [notebookPlugin, connectors],
   );
 
+  const douyinPlugin = useMemo(
+    () =>
+      available.find(
+        (p) =>
+          p.pluginId === DOUYIN_CLOUD_PLUGIN_ID ||
+          p.pluginId.startsWith("douyin.") ||
+          (p.name.zh || "").includes("抖音云") ||
+          (p.name.en || "").toLowerCase().includes("douyin cloud"),
+      ) ?? null,
+    [available],
+  );
+
+  const douyinConnector = useMemo(
+    () =>
+      douyinPlugin
+        ? (connectors.find((c) => c.pluginInstallationId === douyinPlugin.installationId) ?? null)
+        : null,
+    [douyinPlugin, connectors],
+  );
+
   const connectedCount = useMemo(
     () =>
       installed.filter((p) => p.enabled).length +
@@ -403,7 +464,9 @@ export function ConnectAppsModal({
   const q = query.trim().toLowerCase();
 
   const showFeishuCard = useMemo(() => {
-    if (category === "技能" || category === "内置应用") return false;
+    if (category === "技能" || category === "内置应用" || category === "开发与云服务") {
+      return false;
+    }
     if (
       q &&
       !"飞书 feishu lark 云文档 知识库 wiki 多维表格 bitable 群消息 日程 会议 妙记"
@@ -416,10 +479,32 @@ export function ConnectAppsModal({
   }, [category, q]);
 
   const showNotebookCard = useMemo(() => {
-    if (category === "技能" || category === "内置应用" || category === "通信协作") return false;
+    if (
+      category === "技能" ||
+      category === "内置应用" ||
+      category === "通信协作" ||
+      category === "开发与云服务"
+    ) {
+      return false;
+    }
     if (
       q &&
       !"google notebook notebooklm gemini 笔记本 知识库 mcp youtube url 资料"
+        .toLowerCase()
+        .includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  }, [category, q]);
+
+  const showDouyinCloudCard = useMemo(() => {
+    if (category !== "全部" && category !== "开发与云服务" && category !== "MCP 连接器") {
+      return false;
+    }
+    if (
+      q &&
+      !"抖音云 douyin dycloud cloud cli 容器 镜像 docker 云函数 部署 小程序"
         .toLowerCase()
         .includes(q)
     ) {
@@ -462,6 +547,7 @@ export function ConnectAppsModal({
     const seenPluginIds = new Set(builtinApps.map((a) => a.id));
     if (feishuPlugin) seenPluginIds.add(feishuPlugin.pluginId);
     if (notebookPlugin) seenPluginIds.add(notebookPlugin.pluginId);
+    if (douyinPlugin) seenPluginIds.add(douyinPlugin.pluginId);
     for (const p of available) {
       if (seenPluginIds.has(p.pluginId)) continue;
       rows.push({
@@ -478,15 +564,21 @@ export function ConnectAppsModal({
     }
 
     return rows.filter((item) => {
-      if (category === "技能" || category === "效率与知识库" || category === "通信协作")
+      if (
+        category === "技能" ||
+        category === "效率与知识库" ||
+        category === "通信协作" ||
+        category === "开发与云服务"
+      ) {
         return false;
+      }
       if (category !== "全部" && item.kind !== category) return false;
       if (q && !item.name.toLowerCase().includes(q) && !item.desc.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [builtinApps, available, feishuPlugin, notebookPlugin, category, q]);
+  }, [builtinApps, available, feishuPlugin, notebookPlugin, douyinPlugin, category, q]);
 
   const filteredSkills = useMemo(() => {
     if (category !== "全部" && category !== "技能") return [];
@@ -1061,6 +1153,124 @@ export function ConnectAppsModal({
     await loadNotebookStatus();
   };
 
+  const registerDouyinCloudInBrain = async (freshStatus?: DouyinCloudCliStatusView | null) => {
+    if (!peer) return;
+    setDouyinSubmitting(true);
+    setDouyinError("");
+    setDouyinSuccessMsg("");
+    try {
+      const status = freshStatus ?? douyinStatus ?? (await loadDouyinCloudStatus());
+      if (!status) throw new Error("无法获取本地抖音云 CLI 服务信息");
+
+      if (douyinPlugin) {
+        await peer.call("plugins.uninstall", {
+          installationId: douyinPlugin.installationId,
+          expectedRevision: douyinPlugin.revision,
+        });
+      }
+
+      const manifest = {
+        schemaVersion: 1,
+        id: DOUYIN_CLOUD_PLUGIN_ID,
+        version: "1.0.0",
+        name: { zh: "抖音云 CLI", en: "Douyin Cloud CLI" },
+        description: {
+          zh: "抖音云托管官方 CLI（环境切换 / 容器服务 / Docker 镜像推拉 / 一键部署 / 云函数 / Dockerfile）",
+          en: "Official Douyin Cloud CLI (env, containers, images, functions, Dockerfile)",
+        },
+        servers: [
+          {
+            id: "douyin-cloud",
+            transport: "stdio",
+            command: status.nodeExec,
+            args: [status.scriptPath],
+            env: status.binPath ? { DYCLOUD_CLI_BIN: status.binPath } : {},
+            auth: { kind: "none", secretNames: [] },
+            networkDomains: [
+              "open.douyin.com",
+              "developer.open-douyin.com",
+              "cloud.douyin.com",
+              "open-dy.com",
+            ],
+          },
+        ],
+      };
+
+      const preview = await peer.call("plugins.previewImport", {
+        source: { kind: "json", text: JSON.stringify(manifest) },
+      });
+
+      const imported = await peer.call("plugins.import", {
+        previewId: preview.previewId,
+        expectedDigest: preview.digest,
+        enable: true,
+        skillTargets: { bots: [], groups: [] },
+        config: {},
+        networkDomains: {},
+      });
+
+      const firstConn = imported.connectors?.[0];
+      if (firstConn) {
+        await peer
+          .call("connectors.update", {
+            id: firstConn.id,
+            expectedRevision: firstConn.revision,
+            access: { mode: "all", bots: [], groups: [] },
+          })
+          .catch(() => undefined);
+      }
+
+      let skillFailureDetail = "";
+      try {
+        const allBots = await peer.call("bots.list", { limit: 100 });
+        const activeBots = allBots.filter((b) => !b.archivedAt);
+        const failedBots: string[] = [];
+        for (const bot of activeBots) {
+          try {
+            await peer.call("skills.create", {
+              requestId: crypto.randomUUID(),
+              botId: bot.id,
+              document: DOUYIN_CLOUD_SKILL,
+              enabled: true,
+            });
+          } catch (skillErr) {
+            const msg = skillErr instanceof Error ? skillErr.message : String(skillErr);
+            if (!msg.includes("skill_name_exists")) {
+              failedBots.push(`${bot.name}: ${msg}`);
+            }
+          }
+        }
+        if (failedBots.length > 0) {
+          skillFailureDetail = `部分 Bot 知识技能装载失败（${failedBots.slice(0, 2).join("；")}）`;
+        }
+      } catch (listErr) {
+        skillFailureDetail = `读取 Bot 列表以装载知识技能失败（${
+          listErr instanceof Error ? listErr.message : String(listErr)
+        }）`;
+      }
+
+      if (skillFailureDetail) {
+        setDouyinSuccessMsg("抖音云 CLI MCP 已接入 meowDot（14 项云托管工具已开放）。");
+        setDouyinError(skillFailureDetail);
+      } else {
+        setDouyinSuccessMsg(
+          "抖音云 CLI 已成功接入 meowDot（14 项云托管工具 + 操作知识层已自动装载给全部 Bot）！",
+        );
+      }
+      await load();
+      await loadDouyinCloudStatus();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "连接抖音云 CLI 失败";
+      setDouyinError(
+        msg.includes("connector_confirmation_cancelled")
+          ? "你取消了本地 MCP 启动确认，请再次点击「一键接入 meowDot」并在弹窗中点击确定。"
+          : msg,
+      );
+    } finally {
+      setDouyinSubmitting(false);
+    }
+  };
+
   const handleImportMcpJson = async () => {
     if (!peer || !mcpJson.trim()) return;
     setImportError("");
@@ -1147,6 +1357,9 @@ export function ConnectAppsModal({
                       const isNotebook =
                         p.pluginId === GOOGLE_NOTEBOOK_PLUGIN_ID ||
                         (p.name.en || "").toLowerCase().includes("notebooklm");
+                      const isDouyin =
+                        p.pluginId === DOUYIN_CLOUD_PLUGIN_ID ||
+                        (p.name.zh || "").includes("抖音云");
                       const t = appTint(p.name.zh || p.name.en);
                       return (
                         <span
@@ -1155,7 +1368,13 @@ export function ConnectAppsModal({
                             width: 18,
                             height: 18,
                             borderRadius: 5,
-                            background: isFeishu ? "#EEF4FF" : isNotebook ? "#E8F0FE" : t.bg,
+                            background: isFeishu
+                              ? "#EEF4FF"
+                              : isNotebook
+                                ? "#E8F0FE"
+                                : isDouyin
+                                  ? "var(--gb-subtle)"
+                                  : t.bg,
                             color: t.fg,
                             fontSize: 10,
                             fontWeight: 700,
@@ -1170,6 +1389,8 @@ export function ConnectAppsModal({
                             <FeishuLogo size={12} />
                           ) : isNotebook ? (
                             <GoogleNotebookLogo size={12} />
+                          ) : isDouyin ? (
+                            <DouyinCloudLogo size={12} />
                           ) : (
                             t.glyph
                           )}
@@ -1206,7 +1427,7 @@ export function ConnectAppsModal({
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="在应用和技能中搜索（如：飞书、NotebookLM、日历、MCP）"
+                    placeholder="在应用和技能中搜索（如：飞书、NotebookLM、抖音云、日历、MCP）"
                     style={{
                       flex: 1,
                       border: "none",
@@ -1259,7 +1480,10 @@ export function ConnectAppsModal({
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-                  {(showFeishuCard || showNotebookCard || filteredApps.length > 0) && (
+                  {(showFeishuCard ||
+                    showNotebookCard ||
+                    showDouyinCloudCard ||
+                    filteredApps.length > 0) && (
                     <div>
                       <div
                         style={{
@@ -1441,6 +1665,87 @@ export function ConnectAppsModal({
                           </div>
                         )}
 
+                        {showDouyinCloudCard && (
+                          <div className="gb-app-row">
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 11,
+                                minWidth: 0,
+                              }}
+                            >
+                              <span
+                                className="gb-app-icon"
+                                style={{
+                                  background: "var(--gb-subtle)",
+                                  borderColor: "var(--gb-border-strong)",
+                                }}
+                              >
+                                <DouyinCloudLogo size={20} />
+                              </span>
+                              <div style={{ minWidth: 0 }}>
+                                <div
+                                  style={{
+                                    fontSize: 13.5,
+                                    fontWeight: 600,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: 6,
+                                  }}
+                                >
+                                  <span>抖音云 CLI</span>
+                                  {douyinPlugin?.enabled && douyinPlugin.toolCount > 0 && (
+                                    <span className="gb-badge">{douyinPlugin.toolCount} 工具</span>
+                                  )}
+                                  {!douyinPlugin && (
+                                    <span className="gb-badge">
+                                      {douyinStatus?.loggedIn ? "已登录 CLI" : "官方 CLI"}
+                                    </span>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    fontSize: 11.5,
+                                    color: "var(--gb-text-2)",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {douyinConnector?.status === "connecting"
+                                    ? "正在握手加载抖音云 CLI 工具…"
+                                    : "容器服务、Docker 镜像推拉、云函数部署、环境切换"}
+                                </div>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="gb-pill-btn"
+                              style={
+                                douyinPlugin?.enabled && douyinConnector?.status !== "error"
+                                  ? {
+                                      background: "transparent",
+                                      color: "var(--gb-green)",
+                                      fontWeight: 600,
+                                    }
+                                  : undefined
+                              }
+                              onClick={() => {
+                                setDouyinError("");
+                                setDouyinSuccessMsg("");
+                                stopPolling();
+                                setView("douyin-cloud");
+                                void loadDouyinCloudStatus();
+                              }}
+                            >
+                              {douyinPlugin?.enabled && douyinConnector?.status !== "error"
+                                ? "已连接"
+                                : "连接"}
+                            </button>
+                          </div>
+                        )}
+
                         {filteredApps.map((app) => {
                           const tint = appTint(app.name);
                           return (
@@ -1571,6 +1876,7 @@ export function ConnectAppsModal({
 
                   {!showFeishuCard &&
                     !showNotebookCard &&
+                    !showDouyinCloudCard &&
                     filteredApps.length === 0 &&
                     filteredSkills.length === 0 && (
                       <div
@@ -2611,6 +2917,27 @@ export function ConnectAppsModal({
               </div>
             </div>
           </>
+        ) : view === "douyin-cloud" ? (
+          <DouyinCloudPanel
+            status={douyinStatus}
+            loading={douyinLoading}
+            plugin={douyinPlugin}
+            busyId={busyId}
+            submitting={douyinSubmitting}
+            error={douyinError}
+            successMsg={douyinSuccessMsg}
+            onBack={() => setView("apps")}
+            onClose={onClose}
+            onRefresh={loadDouyinCloudStatus}
+            onRegister={registerDouyinCloudInBrain}
+            onTogglePlugin={togglePlugin}
+            onUninstallPlugin={uninstallPlugin}
+            onStatusChange={setDouyinStatus}
+            onSetFeedback={({ error: nextError, successMsg: nextSuccess }) => {
+              if (nextError !== undefined) setDouyinError(nextError);
+              if (nextSuccess !== undefined) setDouyinSuccessMsg(nextSuccess);
+            }}
+          />
         ) : (
           <>
             {/* Manage Plugins & Skills */}
@@ -2725,6 +3052,9 @@ export function ConnectAppsModal({
                       const isNotebook =
                         p.pluginId === GOOGLE_NOTEBOOK_PLUGIN_ID ||
                         (p.name.en || "").toLowerCase().includes("notebooklm");
+                      const isDouyin =
+                        p.pluginId === DOUYIN_CLOUD_PLUGIN_ID ||
+                        (p.name.zh || "").includes("抖音云");
                       const name = p.name.zh || p.name.en;
                       const tint = appTint(name);
                       const meta = [
@@ -2749,13 +3079,20 @@ export function ConnectAppsModal({
                                         background: "#E8F0FE",
                                         borderColor: "rgba(26,115,232,0.22)",
                                       }
-                                    : { background: tint.bg, color: tint.fg }
+                                    : isDouyin
+                                      ? {
+                                          background: "var(--gb-subtle)",
+                                          borderColor: "var(--gb-border-strong)",
+                                        }
+                                      : { background: tint.bg, color: tint.fg }
                               }
                             >
                               {isFeishu ? (
                                 <FeishuLogo size={20} />
                               ) : isNotebook ? (
                                 <GoogleNotebookLogo size={20} />
+                              ) : isDouyin ? (
+                                <DouyinCloudLogo size={20} />
                               ) : (
                                 tint.glyph
                               )}
