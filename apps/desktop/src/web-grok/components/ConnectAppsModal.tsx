@@ -1713,7 +1713,7 @@ export function ConnectAppsModal({
                                     whiteSpace: "nowrap",
                                   }}
                                 >
-                                  {douyinConnector?.status === "connecting"
+                                  {douyinConnector?.status === "starting"
                                     ? "正在握手加载抖音云 CLI 工具…"
                                     : "容器服务、Docker 镜像推拉、云函数部署、环境切换"}
                                 </div>
